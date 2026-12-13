@@ -6,35 +6,36 @@
 <title>Mitstreiter</title>
 <meta name="claude:search" content="Persönliche Trainings- und Gesundheits-App im dunklen Sport-Tracker-Stil mit Ringen für Recovery, Tagesplan und Sehnenstatus. Man trägt morgens Werte wie HRV, Ruhepuls, Schlaf und Gewicht ein, bekommt einen Tagesplan mit Kraft-, Ausdauer- und Mobilitätseinheiten bis zu einem Halbmarathon, einen Fitness-Age-Wert, Ernährungsziele mit Rezeptideen und einen KI-Coach. Ähnlich einer Fitness-Tracker- oder Recovery-App.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0a0c0d;--s1:rgba(255,255,255,.035);--s2:rgba(255,255,255,.06);--hair:rgba(255,255,255,.08);--ink:#f3f5f6;--mut:#8b979d;--dim:#5d686e;--acc:#ff6a3d;--blue:#4da3ff;--g:#34d399;--y:#fbbf24;--r:#f87171;--teal:#2dd4bf;--lav:#a5b4fc}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0b);--s1:light-dark(#ffffff,#161616);--cream:light-dark(#fdfae7,#161616);--s2:light-dark(#f6f1d6,#202020);--s3:light-dark(#ece5c2,#2a2a2a);--hair:light-dark(rgba(11,11,11,.09),rgba(253,250,231,.09));--track:light-dark(rgba(11,11,11,.07),rgba(253,250,231,.09));--ink:light-dark(#0b0b0b,#fdfae7);--ink2:light-dark(#2b2a26,#dcd8c4);--onink:light-dark(#ffffff,#0b0b0b);--mut:light-dark(#66634f,#a9a58f);--dim:light-dark(#b3ad8f,#56544a);--acc:#ff5757;--blue:#4f62c6;--g:light-dark(#0ab225,#08c856);--y:light-dark(#c98a00,#f2b705);--r:#e23b3b;--teal:light-dark(#5fa653,#8ac57f);--lav:light-dark(#7f8bd6,#9aa5ea);--band:light-dark(#e0457b,var(--band));--sheet:light-dark(#ffffff,#111111);--nav:light-dark(rgba(255,255,255,.86),rgba(18,18,18,.82))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:radial-gradient(120% 60% at 50% -10%,#1a1410 0,#0a0c0d 55%) fixed,var(--bg);color:var(--ink);font:16px/1.5 Geist,Inter,system-ui,sans-serif;font-feature-settings:"tnum" 1;-webkit-font-smoothing:antialiased;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "League Spartan",system-ui,sans-serif;font-feature-settings:"tnum" 1;-webkit-font-smoothing:antialiased;overflow-x:clip}
 h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.02em;line-height:1.1}
-h1{font-size:17px}h2{font-size:28px;margin:30px 0 12px}h3{font-size:17px}
+h1{font-size:20px;font-weight:800;letter-spacing:.01em;text-transform:uppercase;color:var(--acc)}h2{font-size:34px;font-weight:800;margin:30px 0 12px;letter-spacing:-.01em}h3{font-size:18px;font-weight:700}
 .num{font-weight:600;letter-spacing:-.03em;line-height:1}
 p{margin:.3em 0}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid var(--hair);border-radius:999px;min-height:44px;padding:0 18px;background:var(--s2);font-weight:500;font-size:15px;transition:background .15s}
-button:hover{background:rgba(255,255,255,.1)}
-button.pri{background:var(--ink);color:#0a0c0d;border-color:transparent}
+button:hover{background:var(--s3)}
+button.pri{background:var(--ink);color:var(--onink);border-color:transparent}
 button.pri:hover{background:#fff}
 button:disabled{opacity:.35;cursor:default}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-input,select,textarea{background:rgba(255,255,255,.04);border:1px solid var(--hair);border-radius:14px;padding:12px 14px;font-size:16px;width:100%}
+input,select,textarea{background:var(--s2);border:1px solid var(--hair);border-radius:14px;padding:12px 14px;font-size:16px;width:100%}
 input::placeholder,textarea::placeholder{color:var(--dim)}
 label{font-size:13px;color:var(--mut);display:block}
 label>input,label>select,label>textarea{margin-top:6px}
-header{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;padding:12px max(16px,5vw);background:linear-gradient(#0a0c0dee,#0a0c0d00)}
-header .logo{width:28px;height:28px;border-radius:9px;background:conic-gradient(from 210deg,var(--acc),#ffb36b,var(--acc));display:grid;place-items:center;color:#1a0d07;font-weight:700;font-size:14px}
+header{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;padding:12px max(16px,5vw);background:linear-gradient(var(--bg) 65%,transparent)}
+header h1 .by{display:block;font-size:11px;font-weight:400;letter-spacing:.02em;text-transform:none;color:var(--mut);margin-top:2px}
 header .day{margin-left:auto;display:flex;align-items:center;background:var(--s1);border:1px solid var(--hair);border-radius:999px;padding:2px}
 header .day button{background:none;border:0;min-width:40px;min-height:40px;padding:0;font-size:18px;color:var(--mut)}
 header .day span{min-width:84px;text-align:center;font-size:14px;font-weight:500}
 main{max-width:720px;margin:0 auto;padding:0 max(16px,5vw) 120px}
 .card{background:var(--s1);border:1px solid var(--hair);border-radius:24px;padding:18px;margin-top:12px}
-.hero{padding:22px 14px 16px}
+.hero{padding:22px 14px 16px;background:var(--cream)}
 .rings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;text-align:center}
 .ring svg{width:100%;max-width:118px;aspect-ratio:1;overflow:visible}
 .ring .lbl{font-size:13px;color:var(--mut);margin-top:6px}
@@ -49,7 +50,7 @@ main{max-width:720px;margin:0 auto;padding:0 max(16px,5vw) 120px}
 .task:first-child{border-top:0}
 .chk{appearance:none;-webkit-appearance:none;width:28px;height:28px;margin:8px 0 0;padding:0;border-radius:50%;border:1.5px solid var(--dim);background:none;display:grid;place-items:center;cursor:pointer;flex:none}
 .chk:checked{background:var(--c,var(--acc));border-color:transparent}
-.chk:checked::after{content:"";width:10px;height:6px;border:2px solid #0a0c0d;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+.chk:checked::after{content:"";width:10px;height:6px;border:2px solid var(--onink);border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
 details>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:44px}
 details>summary::-webkit-details-marker{display:none}
 summary .tt{flex:1;min-width:0}
@@ -59,33 +60,33 @@ summary .chev{width:18px;height:18px;color:var(--dim);transition:transform .2s;f
 details[open] summary .chev{transform:rotate(90deg)}
 .task.done summary .tt b{color:var(--mut);text-decoration:line-through;text-decoration-color:var(--dim)}
 .ex{list-style:none;margin:6px 0 4px;padding:0}
-.ex li{display:flex;justify-content:space-between;gap:12px;padding:9px 12px;font-size:14px;color:#cfd6d9;border-radius:12px}
-.ex li:nth-child(odd){background:rgba(255,255,255,.03)}
+.ex li{display:flex;justify-content:space-between;gap:12px;padding:9px 12px;font-size:14px;color:var(--ink2);border-radius:12px}
+.ex li:nth-child(odd){background:var(--s1)}
 .ex li em{font-style:normal;color:var(--ink);font-weight:500;white-space:nowrap}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none;box-shadow:0 0 12px var(--c)}
-.tag{font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px;margin-left:6px;background:rgba(255,106,61,.15);color:var(--acc);vertical-align:1px}
+.tag{font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px;margin-left:6px;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc);vertical-align:1px}
 .kpi .num{font-size:30px}
 .kpi .mut{margin-top:6px}
-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));width:min(440px,calc(100% - 24px));background:rgba(22,25,27,.78);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid var(--hair);border-radius:999px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px;z-index:4;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));width:min(440px,calc(100% - 24px));background:var(--nav);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid var(--hair);border-radius:999px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px;z-index:4;box-shadow:0 10px 40px rgba(0,0,0,.12)}
 nav a{color:var(--dim);text-decoration:none;text-align:center;font-size:11px;padding:6px 0 4px;border-radius:999px;min-height:44px;transition:color .15s,background .15s}
 nav a svg{display:block;margin:0 auto 2px;width:21px;height:21px}
-nav a.on{color:var(--ink);background:rgba(255,255,255,.08)}
+nav a.on{color:var(--ink);background:var(--track)}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(4px);display:none;align-items:flex-end;justify-content:center;z-index:5}
 .sheet.open{display:flex}
-.sheet>div{background:#121517;border:1px solid var(--hair);width:100%;max-width:620px;max-height:92%;overflow:auto;border-radius:28px 28px 0 0;padding:10px max(16px,5vw) 24px}
+.sheet>div{background:var(--sheet);border:1px solid var(--hair);width:100%;max-width:620px;max-height:92%;overflow:auto;border-radius:28px 28px 0 0;padding:10px max(16px,5vw) 24px}
 .sheet>div::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:var(--dim);margin:0 auto 14px}
 .grp{font-size:12px;color:var(--mut);margin:18px 0 8px;font-weight:500}
 .phase{display:flex;gap:4px;margin:12px 0}
 .phase>div{flex:1;height:6px;border-radius:3px;background:var(--s2)}
-.phase>div.done{background:rgba(255,106,61,.35)}.phase>div.now{background:var(--acc)}
+.phase>div.done{background:color-mix(in srgb,var(--acc) 35%,transparent)}.phase>div.now{background:var(--acc)}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:14px}
 .week button{border-radius:16px;padding:8px 0;min-height:64px;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--mut);background:var(--s1)}
-.week button.sel{background:var(--ink);color:#0a0c0d;border-color:transparent}
+.week button.sel{background:var(--ink);color:var(--onink);border-color:transparent}
 .week button .dot{box-shadow:none}
 .week button.sel .dot{box-shadow:none}
 .chat{display:flex;flex-direction:column;gap:10px;margin-top:12px}
 .msg{padding:12px 16px;border-radius:20px;white-space:pre-wrap;max-width:88%;font-size:15px}
-.msg.u{align-self:flex-end;background:var(--ink);color:#0a0c0d;border-bottom-right-radius:6px}
+.msg.u{align-self:flex-end;background:var(--ink);color:var(--onink);border-bottom-right-radius:6px}
 .msg.a{align-self:flex-start;background:var(--s2);border-bottom-left-radius:6px}
 .out{white-space:pre-wrap;margin-top:10px;font-size:15px;line-height:1.6}
 svg.chart{width:100%;height:140px;display:block}
@@ -94,26 +95,26 @@ svg.chart{width:100%;height:140px;display:block}
 .hide{display:none!important}
 .note{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;background:var(--s1);border:1px solid var(--hair);border-radius:16px;margin-top:10px;font-size:14px;line-height:1.45}
 .note .dot{margin-top:6px}
-.date{font-size:28px;font-weight:600;letter-spacing:-.03em;margin:8px 0 2px}
+.date{font-size:44px;font-weight:800;letter-spacing:-.01em;text-transform:uppercase;margin:10px 0 0;line-height:1}
+.date::after{content:"";display:block;width:72px;height:3px;background:var(--acc);margin-top:10px}
 .exb{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;cursor:pointer;min-height:44px}
 .exb:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:10px}
 .exb>span{display:flex;align-items:center;gap:10px}
 .exb:hover>span{color:var(--ink)}
-.ico{width:38px;height:36px;flex:none;color:#cfd6d9;background:rgba(255,255,255,.04);border-radius:10px}
+.ico{width:38px;height:36px;flex:none;color:var(--ink2);background:var(--s2);border-radius:10px}
 .ex li:has(.exb){padding:4px 12px}
 .figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.figs figure{margin:0;background:rgba(255,255,255,.04);border:1px solid var(--hair);border-radius:18px;padding:10px 8px 6px;text-align:center}
+.figs figure{margin:0;background:var(--s2);border:1px solid var(--hair);border-radius:18px;padding:10px 8px 6px;text-align:center}
 .figs svg{width:100%;aspect-ratio:100/94;color:var(--ink)}
 .figs figcaption{font-size:12px;color:var(--mut)}
 .cues{margin:12px 0 0;padding-left:20px}.cues li{margin:6px 0}
-.vid{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:14px;border-radius:999px;background:var(--ink);color:#0a0c0d;font-weight:600;text-decoration:none}
+.vid{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:14px;border-radius:999px;background:var(--ink);color:var(--onink);font-weight:600;text-decoration:none}
 @media (prefers-reduced-motion:no-preference){.ring circle.v{transition:stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1)}}
 </style>
 </head>
 <body>
 <header>
-  <div class="logo">M</div>
-  <h1>Mitstreiter</h1>
+  <h1>Mitstreiter<span class="by">by Irgendwas Mit</span></h1>
   <div class="day"><button id="prev" aria-label="Vortag">‹</button><span id="dayLbl" class="small">Heute</span><button id="next" aria-label="Folgetag">›</button></div>
 </header>
 
@@ -510,21 +511,21 @@ function fitAge(vo2){
 const COL={g:'var(--g)',y:'var(--y)',r:'var(--r)'};
 function ring(val,max,col,big,lbl,sub){
   const R=44,C=2*Math.PI*R,f=val==null?0:clamp(val/max,0,1);
-  return`<div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${R}" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="5"/><circle class="v" cx="50" cy="50" r="${R}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-f)}" transform="rotate(-90 50 50)"/><text x="50" y="${sub?52:57}" text-anchor="middle" fill="currentColor" font-family="Geist,Inter,sans-serif" font-weight="600" font-size="22" letter-spacing="-.5">${esc(big)}</text>${sub?`<text x="50" y="67" text-anchor="middle" fill="#8b979d" font-size="8.5">${esc(sub)}</text>`:''}</svg><div class="lbl">${esc(lbl)}</div></div>`;
+  return`<div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${R}" fill="none" stroke="var(--track)" stroke-width="5"/><circle class="v" cx="50" cy="50" r="${R}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-f)}" transform="rotate(-90 50 50)"/><text x="50" y="${sub?52:57}" text-anchor="middle" fill="currentColor" font-family="League Spartan,sans-serif" font-weight="600" font-size="22" letter-spacing="-.5">${esc(big)}</text>${sub?`<text x="50" y="67" text-anchor="middle" fill="var(--mut)" font-size="8.5">${esc(sub)}</text>`:''}</svg><div class="lbl">${esc(lbl)}</div></div>`;
 }
-const KC={run:'var(--acc)',str:'var(--blue)',end:'var(--teal)',ach:'var(--y)',mob:'var(--lav)',band:'#f472b6',rest:'var(--dim)'};
+const KC={run:'var(--acc)',str:'var(--blue)',end:'var(--teal)',ach:'var(--y)',mob:'var(--lav)',band:'var(--band)',rest:'var(--dim)'};
 const KN={run:'Lauf',str:'Kraft',end:'Cardio',ach:'Sehne',mob:'Mobilität',band:'Gelenke',rest:'Ruhe'};
 function exRows(x){return`<ul class="ex">${x.x.map(l=>{if(l.e)return`<li><button class="exb" data-ex="${l.e}" data-d="${esc(l.d)}"><span><svg class="ico" viewBox="0 0 100 94">${fig(LIB[l.e],'B')}</svg>${esc(l.t)}</span><em>${esc(l.d)}</em></button></li>`;const i=l.lastIndexOf(': ');return i>0&&l.length-i<24?`<li><span>${esc(l.slice(0,i))}</span><em>${esc(l.slice(i+2))}</em></li>`:`<li><span>${esc(l)}</span></li>`}).join('')}</ul>`}
 function task(x,done,chk){return`<div class="task${done?' done':''}" style="--c:${KC[x.k]}">${chk?`<input type="checkbox" class="chk" data-id="${x.id}" ${done?'checked':''} aria-label="${esc(x.t)} erledigt">`:`<span class="dot" style="margin-top:18px"></span>`}<details><summary><span class="tt"><b>${esc(x.t)}${x.hard?'<span class="tag">intensiv</span>':''}</b><span>${KN[x.k]} · ${x.x.length} Punkte</span></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg></summary>${exRows(x)}</details></div>`}
 function doneMap(){return D[cur]?.done||{}}
 function renderHeute(){
   const r=recovery(cur),a=achilles(cur),pl=dayPlan(cur),ad=adjust(cur,pl),dn=doneMap();
-  let rv=null,rs='',rc='#55636a',rb='–';
+  let rv=null,rs='',rc='var(--dim)',rb='–';
   if(r.s!=null){rv=r.s;rb=r.s+'%';rc=COL[zone(r.s)]}
   else if(r.rd!=null){rv=r.rd;rb=String(r.rd);rc=COL[zone(r.rd)];rs=r.cal!=null?`Google · ${r.cal}/14`:'Google'}
   else if(r.cal!=null)rs=`Kalibr. ${r.cal}/14`;
   const tot=ad.items.length,dc=ad.items.filter(x=>dn[x.id]).length;
-  $('#rings').innerHTML=ring(rv,100,rc,rb,'Recovery',rs)+ring(dc,tot,'var(--acc)',`${dc}/${tot}`,'Plan heute')+ring(a.p==null?null:10-a.p,10,a.lvl?COL[a.lvl]:'#55636a',a.p==null?'–':a.p+'/10','Achilles');
+  $('#rings').innerHTML=ring(rv,100,rc,rb,'Recovery',rs)+ring(dc,tot,'var(--acc)',`${dc}/${tot}`,'Plan heute')+ring(a.p==null?null:10-a.p,10,a.lvl?COL[a.lvl]:'var(--dim)',a.p==null?'–':a.p+'/10','Achilles');
   $('#gates').innerHTML=ad.notes.map(([c,t])=>`<div class="note"><span class="dot" style="--c:var(--${c==='ok'?'g':c==='warn'?'y':'r'})"></span><span>${esc(t)}</span></div>`).join('');
   const t=D[cur];
   $('#ciState').textContent=t?'erledigt':'offen';
@@ -556,15 +557,15 @@ function renderPlan(){
 }
 function line(svg,pts,opt={}){
   const W=svg.clientWidth||600,H=150,p=28;
-  if(pts.length<2){svg.innerHTML=`<text x="0" y="80" fill="#8b979d" font-size="13">Noch zu wenige Einträge.</text>`;return}
+  if(pts.length<2){svg.innerHTML=`<text x="0" y="80" fill="var(--mut)" font-size="13">Noch zu wenige Einträge.</text>`;return}
   const xs=pts.map(q=>parse(q.d).getTime()),ys=pts.map(q=>q.v).concat(opt.ref!=null?[opt.ref]:[]);
   let y0=Math.min(...ys),y1=Math.max(...ys);if(y1-y0<1){y0-=1;y1+=1}
   const X=t=>p+(t-xs[0])/Math.max(1,xs.at(-1)-xs[0])*(W-2*p),Y=v=>10+(y1-v)/(y1-y0)*(H-30);
   let s='';
-  if(opt.ref!=null)s+=`<line x1="${p}" x2="${W-p}" y1="${Y(opt.ref)}" y2="${Y(opt.ref)}" stroke="#2fd37a" stroke-dasharray="4 4"/><text x="${W-p}" y="${Y(opt.ref)-4}" text-anchor="end" fill="#2fd37a" font-size="12">Ziel ${opt.ref}</text>`;
-  s+=`<polyline fill="none" stroke="${opt.c||'#ff6a3d'}" stroke-width="2.5" points="${pts.map(q=>X(parse(q.d).getTime())+','+Y(q.v)).join(' ')}"/>`;
-  if(opt.avg)s+=`<polyline fill="none" stroke="#eef2f3" stroke-width="1.5" opacity=".6" points="${opt.avg.map(q=>X(parse(q.d).getTime())+','+Y(q.v)).join(' ')}"/>`;
-  s+=`<text x="${p}" y="${H-4}" fill="#8b979d" font-size="12">${esc(fmtD(pts[0].d))}</text><text x="${W-p}" y="${H-4}" text-anchor="end" fill="#8b979d" font-size="12">${esc(fmtD(pts.at(-1).d))}</text><text x="0" y="${Y(y1)+4}" fill="#8b979d" font-size="12">${+y1.toFixed(1)}</text><text x="0" y="${Y(y0)+4}" fill="#8b979d" font-size="12">${+y0.toFixed(1)}</text>`;
+  if(opt.ref!=null)s+=`<line x1="${p}" x2="${W-p}" y1="${Y(opt.ref)}" y2="${Y(opt.ref)}" stroke="var(--g)" stroke-dasharray="4 4"/><text x="${W-p}" y="${Y(opt.ref)-4}" text-anchor="end" fill="var(--g)" font-size="12">Ziel ${opt.ref}</text>`;
+  s+=`<polyline fill="none" stroke="${opt.c||'var(--acc)'}" stroke-width="2.5" points="${pts.map(q=>X(parse(q.d).getTime())+','+Y(q.v)).join(' ')}"/>`;
+  if(opt.avg)s+=`<polyline fill="none" stroke="var(--ink)" stroke-width="1.5" opacity=".6" points="${opt.avg.map(q=>X(parse(q.d).getTime())+','+Y(q.v)).join(' ')}"/>`;
+  s+=`<text x="${p}" y="${H-4}" fill="var(--mut)" font-size="12">${esc(fmtD(pts[0].d))}</text><text x="${W-p}" y="${H-4}" text-anchor="end" fill="var(--mut)" font-size="12">${esc(fmtD(pts.at(-1).d))}</text><text x="0" y="${Y(y1)+4}" fill="var(--mut)" font-size="12">${+y1.toFixed(1)}</text><text x="0" y="${Y(y0)+4}" fill="var(--mut)" font-size="12">${+y0.toFixed(1)}</text>`;
   svg.innerHTML=s;
 }
 const series=(k,f=v=>v,n=60)=>Object.keys(D).sort().filter(d=>d>=addD(today,-n)&&D[d][k]!=null).map(d=>({d,v:f(D[d][k])}));
@@ -575,7 +576,7 @@ function renderKoerper(){
   else{
     const diff=fa-P.age,col=diff<=0?'var(--g)':diff<5?'var(--y)':'var(--acc)';
     const vs=series('vo2',x=>x,400),first=vs[0];const fa0=first&&first.d!==v.d?fitAge(first.v):null;
-    box.innerHTML=`<svg viewBox="0 0 200 200"><defs><radialGradient id="gl"><stop offset="0" stop-color="${diff<=0?'#2fd37a':'#ff6a3d'}" stop-opacity=".35"/><stop offset="1" stop-color="#0e1214" stop-opacity="0"/></radialGradient></defs><circle cx="100" cy="100" r="96" fill="url(#gl)"/>${[...Array(60)].map((_,i)=>{const a=i/60*2*Math.PI,r1=i%5?80:74;return`<line x1="${100+r1*Math.sin(a)}" y1="${100-r1*Math.cos(a)}" x2="${100+86*Math.sin(a)}" y2="${100-86*Math.cos(a)}" stroke="${i/60<=Math.min(fa,60)/60?col:'rgba(255,255,255,.08)'}" stroke-width="2"/>`}).join('')}<text x="100" y="104" text-anchor="middle" fill="currentColor" font-family="Geist,Inter,sans-serif" font-weight="600" font-size="44" letter-spacing="-1">${fa.toFixed(1).replace('.',',')}</text><text x="100" y="128" text-anchor="middle" fill="#8b979d" font-size="12">FITNESS-AGE</text></svg>
+    box.innerHTML=`<svg viewBox="0 0 200 200"><defs><radialGradient id="gl"><stop offset="0" style="stop-color:${diff<=0?'var(--g)':'var(--acc)'};stop-opacity:.3"/><stop offset="1" stop-color="transparent" stop-opacity="0"/></radialGradient></defs><circle cx="100" cy="100" r="96" fill="url(#gl)"/>${[...Array(60)].map((_,i)=>{const a=i/60*2*Math.PI,r1=i%5?80:74;return`<line x1="${100+r1*Math.sin(a)}" y1="${100-r1*Math.cos(a)}" x2="${100+86*Math.sin(a)}" y2="${100-86*Math.cos(a)}" stroke="${i/60<=Math.min(fa,60)/60?col:'var(--track)'}" stroke-width="2"/>`}).join('')}<text x="100" y="104" text-anchor="middle" fill="currentColor" font-family="League Spartan,sans-serif" font-weight="600" font-size="44" letter-spacing="-1">${fa.toFixed(1).replace('.',',')}</text><text x="100" y="128" text-anchor="middle" fill="var(--mut)" font-size="12">FITNESS-AGE</text></svg>
     <p style="font-size:18px;font-weight:600;color:${col}">${Math.abs(diff).toFixed(1).replace('.',',')} Jahre ${diff<=0?'jünger':'älter'} als dein Alter</p>
     <p class="mut small">VO2max ${esc(v.v)} vom ${esc(fmtD(v.d))}${fa0!=null?` · Start: ${fa0.toFixed(1).replace('.',',')}`:''}. Berechnung: Alter, in dem deine VO2max dem Median entspricht (FRIEND-Register 2015, ca.-Werte). Uhren-Schätzungen liegen oft über Laborwerten.</p>`;
   }
@@ -585,7 +586,7 @@ function renderKoerper(){
   $('#wKpi').innerHTML=[[cw.toFixed(1).replace('.',','),'kg 7-Tage-Schnitt'],[(lost>=0?'−':'+')+Math.abs(lost).toFixed(1).replace('.',','),'kg seit Start'],[Math.max(0,cw-P.tw).toFixed(1).replace('.',','),'kg bis Ziel']].map(([a,b])=>`<div class="kpi"><div class="num">${a}</div><div class="mut small">${b}</div></div>`).join('');
   const need=cw-P.tw,eta=addD(today,Math.round(need/.6*7));
   $('#wProj').textContent=need>0?`Bei 0,6 kg pro Woche erreichst du ${P.tw} kg etwa am ${fmtD(eta)}. ${eta<=P.race?'Das liegt vor dem Rennen.':'Das liegt nach dem Rennen.'}`:'Zielgewicht erreicht.';
-  line($('#hChart'),series('hrv'),{c:'#36c2b4'});line($('#rChart'),series('rhr'),{c:'#ff4d4d'});line($('#sChart'),series('sleep',x=>+(x/60).toFixed(2)),{c:'#3aa0ff',ref:P.sn});
+  line($('#hChart'),series('hrv'),{c:'var(--teal)'});line($('#rChart'),series('rhr'),{c:'var(--r)'});line($('#sChart'),series('sleep',x=>+(x/60).toFixed(2)),{c:'var(--blue)',ref:P.sn});
 }
 function renderEssen(){
   const n=nutrition(),t=D[today]||{};
