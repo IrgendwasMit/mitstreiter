@@ -95,6 +95,18 @@ svg.chart{width:100%;height:140px;display:block}
 .note{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;background:var(--s1);border:1px solid var(--hair);border-radius:16px;margin-top:10px;font-size:14px;line-height:1.45}
 .note .dot{margin-top:6px}
 .date{font-size:28px;font-weight:600;letter-spacing:-.03em;margin:8px 0 2px}
+.exb{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;cursor:pointer;min-height:44px}
+.exb:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:10px}
+.exb>span{display:flex;align-items:center;gap:10px}
+.exb:hover>span{color:var(--ink)}
+.ico{width:38px;height:36px;flex:none;color:#cfd6d9;background:rgba(255,255,255,.04);border-radius:10px}
+.ex li:has(.exb){padding:4px 12px}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.figs figure{margin:0;background:rgba(255,255,255,.04);border:1px solid var(--hair);border-radius:18px;padding:10px 8px 6px;text-align:center}
+.figs svg{width:100%;aspect-ratio:100/94;color:var(--ink)}
+.figs figcaption{font-size:12px;color:var(--mut)}
+.cues{margin:12px 0 0;padding-left:20px}.cues li{margin:6px 0}
+.vid{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:14px;border-radius:999px;background:var(--ink);color:#0a0c0d;font-weight:600;text-decoration:none}
 @media (prefers-reduced-motion:no-preference){.ring circle.v{transition:stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1)}}
 </style>
 </head>
@@ -206,6 +218,7 @@ svg.chart{width:100%;height:140px;display:block}
   <a href="#coach" data-v="coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg>Coach</a>
 </nav>
 
+<div class="sheet" id="exSheet"><div><div class="row"><span class="mut small">Übung</span><button id="exClose" style="margin-left:auto;min-width:44px;padding:0" aria-label="Schließen">✕</button></div><div id="exBody"></div></div></div>
 <div class="sheet" id="sheet"><div>
   <div class="row"><h3>Check-in <span id="ciDate" class="mut small"></span></h3><button id="ciClose" style="margin-left:auto;min-width:44px;padding:0" aria-label="Schließen">✕</button></div>
   <p class="mut small">Werte aus der Google-Health-App abtippen. Leer lassen, was fehlt.</p>
@@ -295,6 +308,98 @@ function achilles(date){
   return{lvl,p:t.pain,jump};
 }
 
+/* ---------- Übungsbibliothek: Zeichnung (Start/Ende), Hinweise, Video-Suche ---------- */
+const S={h:[50,12],n:[50,21],p:[50,50],l1:[[51,70],[50,89]],l2:[[49,70],[48,89]],a1:[[50,35],[51,48]],a2:[[49,35],[48,48]]};
+const st=o=>({...S,...o});
+const LIB={
+goblet:{n:'Goblet Squat',q:'goblet squat kettlebell richtig',c:['Kettlebell an den Hörnern vor der Brust, Ellbogen zeigen nach unten','Füße schulterbreit, Zehen leicht nach außen','3 s runter, bis die Oberschenkel waagerecht sind, Knie über den Zehen','Kräftig hochdrücken, Fersen bleiben am Boden'],f:'Knie fallen nach innen oder Fersen heben ab',
+ A:st({a1:[[57,33],[57,25]],a2:[[56,33],[56,25]],kb:[59,28]}),B:{h:[57,31],n:[54,39],p:[40,66],l1:[[62,68],[52,89]],l2:[[60,69],[50,89]],a1:[[63,49],[62,41]],a2:[[62,49],[61,41]],kb:[64,44]}},
+slrdl:{n:'Einbeiniges Kreuzheben (Waage)',q:'einbeiniges kreuzheben kettlebell',c:['Kettlebell in der Hand gegenüber dem Standbein','Standbein leicht gebeugt, Hüfte nach hinten schieben','Oberkörper und freies Bein bilden eine Linie','Becken bleibt gerade, nicht aufdrehen'],f:'Rücken rund oder Hüfte dreht auf',
+ A:st({l2:[[49,70],[46,86]],kb:[51,53]}),B:{h:[82,40],n:[74,42],p:[50,48],l1:[[53,69],[50,89]],l2:[[33,47],[17,46]],a1:[[74,56],[74,68]],a2:[[72,55],[72,66]],kb:[74,73]}},
+row:{n:'Einarmiges Rudern',q:'einarmiges rudern kettlebell',c:['Schrittstellung, freie Hand auf dem vorderen Oberschenkel oder einer Bank','Rücken gerade, ca. 45° nach vorn geneigt','Ellbogen eng am Körper zur Hüfte ziehen','Oben 1 s halten, langsam ablassen'],f:'Schulter zieht zum Ohr oder Oberkörper dreht mit',
+ A:{h:[78,34],n:[70,39],p:[46,52],l1:[[60,70],[64,89]],l2:[[40,71],[34,89]],a1:[[66,55],[66,69]],a2:[[68,48],[62,60]],kb:[66,74]},B:{h:[78,34],n:[70,39],p:[46,52],l1:[[60,70],[64,89]],l2:[[40,71],[34,89]],a1:[[58,34],[64,47]],a2:[[68,48],[62,60]],kb:[64,52]}},
+farmer:{n:'Farmer Walk',q:'farmer walk kettlebell',c:['Je eine Kettlebell pro Hand','Groß machen: Brust raus, Schultern weg von den Ohren','Kurze, ruhige Schritte, Bauch fest','Atmen nicht vergessen'],f:'Hohlkreuz oder Schultern hängen nach vorn',
+ A:st({kb:[51,53],kb2:[48,53]}),B:st({l1:[[56,70],[60,89]],l2:[[45,70],[40,89]],kb:[51,53],kb2:[48,53]})},
+deadbug:{n:'Dead Bug',q:'dead bug übung',c:['Rückenlage, Arme zur Decke, Knie 90° über der Hüfte','Unteren Rücken aktiv in den Boden drücken','Gegengleich Arm und Bein langsam strecken','Ausatmen beim Strecken, zurück, Seite wechseln'],f:'Unterer Rücken hebt vom Boden ab',
+ A:{h:[18,79],n:[27,83],p:[56,83],l1:[[57,66],[72,66]],l2:[[55,67],[70,67]],a1:[[28,72],[28,61]],a2:[[27,73],[27,62]]},B:{h:[18,79],n:[27,83],p:[56,83],l1:[[72,80],[88,81]],l2:[[55,67],[70,67]],a1:[[18,77],[7,79]],a2:[[27,73],[27,62]]}},
+swing:{n:'Kettlebell Swing',q:'kettlebell swing richtig lernen',c:['Bewegung kommt aus der Hüfte, nicht aus den Armen','Kettlebell zwischen den Oberschenkeln nach hinten „hiken“','Hüfte explosiv strecken, Po anspannen','Kettlebell schwebt bis Brusthöhe, Arme bleiben locker'],f:'Kniebeuge statt Hüftbeuge oder Hohlkreuz oben',
+ A:{h:[72,31],n:[65,36],p:[43,52],l1:[[54,70],[52,89]],l2:[[53,71],[50,89]],a1:[[56,55],[47,63]],a2:[[55,56],[46,64]],kb:[44,68]},B:st({a1:[[62,27],[74,29]],a2:[[61,28],[73,30]],kb:[79,30]})},
+split:{n:'Split Squat',q:'split squat ausführung',c:['Großer Ausfallschritt, beide Füße bleiben stehen','Senkrecht nach unten, hinteres Knie Richtung Boden','Vorderes Knie über dem Fuß, nicht nach innen','Druck über die vordere Ferse nach oben'],f:'Vorderes Knie knickt nach innen',
+ A:st({l1:[[62,70],[65,89]],l2:[[41,70],[33,87]],kb:[51,53]}),B:{h:[48,24],n:[48,33],p:[47,62],l1:[[66,66],[66,89]],l2:[[41,86],[27,88]],a1:[[48,47],[49,60]],a2:[[47,47],[46,60]],kb:[49,65]}},
+floor:{n:'Bodendrücken einarmig',q:'kettlebell floor press',c:['Rückenlage, Knie gebeugt, Oberarm liegt am Boden','Kettlebell über der Schulter nach oben drücken','Handgelenk gerade, Kettlebell liegt am Unterarm','Langsam ablassen, bis der Oberarm den Boden berührt'],f:'Handgelenk knickt ab',
+ A:{h:[18,79],n:[27,83],p:[56,83],l1:[[66,66],[74,89]],l2:[[65,67],[72,89]],a1:[[36,85],[33,74]],a2:[[36,84],[44,84]],kb:[33,69]},B:{h:[18,79],n:[27,83],p:[56,83],l1:[[66,66],[74,89]],l2:[[65,67],[72,89]],a1:[[29,68],[29,55]],a2:[[36,84],[44,84]],kb:[29,50]}},
+suitcase:{n:'Suitcase Carry',q:'suitcase carry übung',c:['Nur eine Kettlebell an der Seite','Nicht zur Gewichtsseite kippen, Rumpf hält dagegen','Ruhig gehen, Seite wechseln'],f:'Oberkörper neigt sich zur Kettlebell',
+ A:st({kb:[51,53]}),B:st({l1:[[56,70],[60,89]],l2:[[45,70],[40,89]],kb:[51,53]})},
+side:{n:'Seitstütz',q:'seitstütz unterarm richtig',c:['Auf dem Unterarm, Ellbogen unter der Schulter','Füße übereinander oder versetzt','Hüfte anheben: Kopf, Becken, Füße in einer Linie','Leichter: Knie am Boden lassen'],f:'Hüfte sackt ab',
+ A:{h:[22,62],n:[30,66],p:[56,84],l1:[[71,86],[86,89]],l2:[[71,85],[86,88]],a1:[[30,85],[42,86]],a2:[[40,72],[50,78]]},B:{h:[22,58],n:[30,63],p:[56,74],l1:[[71,81],[86,89]],l2:[[71,80],[86,88]],a1:[[30,85],[42,86]],a2:[[40,64],[52,70]]}},
+calfhold:{n:'Waden-Isometrie',q:'achillessehne isometrie wadenheben halten',c:['Beidbeinig auf die Zehenspitzen, Hände an der Wand','Position halten, ruhig atmen','Schmerz höchstens 3/10, 2 min Pause','Wirkt schmerzlindernd auf die Sehne'],f:'Gewicht nur auf den kleinen Zehen',
+ wall:84,A:st({a1:[[58,32],[82,36]],a2:[[57,33],[82,37]]}),B:st({h:[50,6],n:[50,15],p:[50,44],l1:[[51,64],[48,82],[56,89]],l2:[[49,64],[47,82],[55,89]],a1:[[58,26],[82,30]],a2:[[57,27],[82,31]]})},
+calfraise:{n:'Wadenheben am Boden',q:'wadenheben achillessehne exzentrisch boden',c:['Auf ebenem Boden, nicht über eine Stufenkante','1 s hoch, oben kurz halten, 3 s langsam runter','Erst beidbeinig, später einbeinig','Am nächsten Morgen darf die Sehne nicht schlechter sein'],f:'Zu schnell runter fallen lassen',
+ wall:84,A:st({a1:[[58,32],[82,36]],a2:[[57,33],[82,37]]}),B:st({h:[50,6],n:[50,15],p:[50,44],l1:[[51,64],[48,82],[56,89]],l2:[[49,64],[47,82],[55,89]],a1:[[58,26],[82,30]],a2:[[57,27],[82,31]]})},
+soleus:{n:'Sitzendes Wadenheben',q:'soleus training sitzend kettlebell',c:['Auf einem Stuhl, Kettlebell auf dem Knie','Ferse langsam heben, oben 1 s halten','3 s ablassen','Trainiert den Soleus, der die Achillessehne entlastet'],f:'Mit Schwung arbeiten',
+ chair:1,A:{h:[38,20],n:[38,29],p:[38,58],l1:[[60,58],[60,87],[68,89]],l2:[[59,59],[59,87],[67,89]],a1:[[48,42],[58,52]],a2:[[47,43],[57,53]],kb:[60,53]},B:{h:[38,20],n:[38,29],p:[38,58],l1:[[60,52],[60,80],[68,89]],l2:[[59,53],[59,80],[67,89]],a1:[[48,38],[58,47]],a2:[[47,39],[57,48]],kb:[60,47]}},
+ktw:{n:'Knie-zur-Wand',q:'knee to wall dorsalflexion übung',c:['Vorderer Fuß eine Handbreit vor der Wand','Knie Richtung Wand schieben, Ferse bleibt unten','Klappt es leicht: Fuß etwas weiter weg','Je Seite 10 ruhige Wiederholungen'],f:'Ferse hebt ab',
+ wall:84,A:{h:[56,14],n:[55,23],p:[50,53],l1:[[68,70],[68,89]],l2:[[42,71],[32,88]],a1:[[66,32],[82,34]],a2:[[65,33],[82,35]]},B:{h:[60,16],n:[59,25],p:[54,55],l1:[[79,70],[68,89]],l2:[[44,72],[32,88]],a1:[[70,34],[82,36]],a2:[[69,35],[82,37]]}},
+hipflex:{n:'Hüftbeuger-Dehnung',q:'hüftbeuger dehnen halbkniend',c:['Halbkniend, hinteres Knie auf einem Kissen','Po anspannen, Becken leicht nach hinten kippen','Hüfte nach vorn schieben, bis es vorn in der Leiste zieht','Arm auf der Seite des hinteren Beins nach oben strecken'],f:'Hohlkreuz statt Dehnung',
+ A:{h:[47,28],n:[47,37],p:[46,64],l1:[[64,68],[66,89]],l2:[[38,88],[22,89]],a1:[[48,50],[52,62]],a2:[[47,50],[50,62]]},B:{h:[54,30],n:[53,39],p:[53,66],l1:[[68,68],[66,89]],l2:[[40,88],[22,89]],a1:[[56,26],[58,14]],a2:[[52,52],[58,62]]}},
+ninety:{n:'90/90-Hüftwechsel',q:'90 90 hip switch',c:['Im Sitzen beide Knie 90° gebeugt, Beine zur einen Seite','Aufrecht sitzen, Hände hinter dem Körper aufstützen','Beide Knie langsam zur anderen Seite kippen','Ohne Hände: schwerere Variante'],f:'Rücken rund',
+ A:{h:[50,40],n:[50,49],p:[50,80],l1:[[68,86],[74,73]],l2:[[38,86],[30,76]],a1:[[44,64],[38,82]],a2:[[56,64],[62,82]]},B:{h:[50,40],n:[50,49],p:[50,80],l1:[[32,86],[26,73]],l2:[[62,86],[70,76]],a1:[[44,64],[38,82]],a2:[[56,64],[62,82]]}},
+tspine:{n:'Brustwirbel-Rotation',q:'brustwirbelsäule rotation vierfüßlerstand',c:['Vierfüßlerstand, eine Hand hinter den Kopf','Ellbogen zur Stützhand drehen','Dann weit nach oben aufdrehen, Blick folgt','Becken bleibt ruhig'],f:'Bewegung kommt aus der Lendenwirbelsäule',
+ A:{h:[74,58],n:[66,58],p:[38,60],l1:[[38,84],[20,86],[16,87]],l2:[[37,84],[19,86],[15,87]],a1:[[66,72],[66,86]],a2:[[62,66],[70,64]]},B:{h:[73,54],n:[66,57],p:[38,60],l1:[[38,84],[20,86],[16,87]],l2:[[37,84],[19,86],[15,87]],a1:[[66,72],[66,86]],a2:[[62,44],[70,40]]}},
+balance:{n:'Einbeinstand',q:'einbeinstand gleichgewicht übungen',c:['Auf einem Bein, Knie minimal gebeugt','Fußgewölbe aktiv halten: drei Punkte am Boden','30 s je Seite, steigern: Augen zu, Kissen, Kopf drehen','Stärkt Fuß-, Knie- und Sehnenkontrolle'],f:'Knie knickt nach innen',
+ A:st({l2:[[59,62],[56,78]],a1:[[56,33],[64,42]],a2:[[44,33],[36,42]]}),B:st({l2:[[59,62],[56,78]],a1:[[55,31],[66,30]],a2:[[45,31],[34,30]]})},
+wgs:{n:'World’s Greatest Stretch',q:'worlds greatest stretch',c:['Großer Ausfallschritt, beide Hände innen neben dem vorderen Fuß','Hinteres Bein lang, Hüfte tief','Innere Hand zur Decke drehen, Blick folgt','Je Seite 5 Wiederholungen'],f:'Hinteres Knie sackt durch',
+ A:{h:[73,44],n:[66,47],p:[46,63],l1:[[66,70],[68,89]],l2:[[34,78],[18,87]],a1:[[67,68],[69,87]],a2:[[66,69],[66,87]]},B:{h:[70,40],n:[64,46],p:[46,63],l1:[[66,70],[68,89]],l2:[[34,78],[18,87]],a1:[[67,68],[69,87]],a2:[[64,30],[63,16]]}},
+catcow:{n:'Katze-Kuh',q:'katze kuh übung',c:['Vierfüßlerstand, Hände unter den Schultern','Ausatmen: Rücken rund machen, Kinn zur Brust','Einatmen: Brust nach vorn, leichtes Hohlkreuz','Langsam, 8–10 Wiederholungen'],f:'Nur den Kopf bewegen',
+ A:{h:[72,64],n:[66,60],sp:[52,50],p:[38,60],l1:[[38,84],[20,86],[16,87]],l2:[[37,84],[19,86],[15,87]],a1:[[66,72],[66,86]],a2:[[65,72],[65,86]]},B:{h:[74,52],n:[66,58],sp:[52,66],p:[38,58],l1:[[38,84],[20,86],[16,87]],l2:[[37,84],[19,86],[15,87]],a1:[[66,72],[66,86]],a2:[[65,72],[65,86]]}},
+squathold:{n:'Tiefe Hocke halten',q:'tiefe hocke mobilität',c:['Füße etwas breiter als die Hüfte','So tief wie möglich, Fersen bleiben unten','Ellbogen drücken die Knie sanft nach außen','30–60 s halten, ruhig atmen'],f:'Fersen heben ab',
+ A:st({}),B:{h:[56,40],n:[53,47],p:[44,74],l1:[[62,70],[52,89]],l2:[[60,71],[50,89]],a1:[[62,60],[58,54]],a2:[[61,61],[57,55]]}},
+openbook:{n:'Open Book',q:'open book übung brustwirbelsäule',c:['Seitlage, Knie 90° angewinkelt, Arme gestreckt nach vorn','Obere Hand im Bogen nach hinten öffnen, Blick folgt','Knie bleiben zusammen am Boden','Je Seite 8 langsame Wiederholungen'],f:'Knie rutschen auseinander',
+ A:{h:[20,76],n:[28,80],p:[52,82],l1:[[66,72],[74,86]],l2:[[65,73],[73,87]],a1:[[38,72],[48,68]],a2:[[38,74],[48,70]]},B:{h:[20,74],n:[28,80],p:[52,82],l1:[[66,72],[74,86]],l2:[[65,73],[73,87]],a1:[[24,68],[13,74]],a2:[[38,74],[48,70]]}},
+hamfloss:{n:'Beinrückseite dynamisch',q:'hamstring mobilisation rückenlage',c:['Rückenlage, ein Bein mit den Händen hinter dem Oberschenkel halten','Knie langsam strecken, Fuß Richtung Schienbein ziehen','Wieder beugen, 10× je Seite','Dehnung ja, Schmerz nein'],f:'Mit Schwung ziehen',
+ A:{h:[18,79],n:[27,83],p:[56,83],l1:[[64,66],[76,72]],l2:[[72,84],[88,86]],a1:[[44,72],[60,68]],a2:[[43,73],[59,69]]},B:{h:[18,79],n:[27,83],p:[56,83],l1:[[60,64],[62,44]],l2:[[72,84],[88,86]],a1:[[44,70],[58,62]],a2:[[43,71],[57,63]]}},
+latwalk:{n:'Seitwärtsgehen mit Miniband',q:'miniband seitwärts gehen',fr:1,c:['Miniband über den Knien oder um die Fußgelenke','Leichte Kniebeuge, Knie über den Zehen','Seitlich kleine Schritte, Band bleibt immer gespannt','Stärkt den mittleren Po-Muskel: Knie bleiben stabil'],f:'Knie fallen nach innen',
+ A:{h:[50,14],n:[50,23],p:[50,54],l1:[[43,71],[42,89]],l2:[[57,71],[58,89]],a1:[[42,36],[40,48]],a2:[[58,36],[60,48]],band:[[44,72],[56,72]]},B:{h:[52,14],n:[52,23],p:[52,54],l1:[[44,71],[42,89]],l2:[[64,71],[70,89]],a1:[[44,36],[42,48]],a2:[[60,36],[62,48]],band:[[45,72],[63,72]]}},
+clam:{n:'Clamshell',q:'clamshell übung miniband',c:['Seitlage, Knie 45° gebeugt, Miniband über den Knien','Fersen bleiben zusammen','Oberes Knie öffnen, Becken nicht nach hinten kippen','2 s halten, langsam schließen'],f:'Becken rollt mit nach hinten',
+ A:{h:[16,74],n:[25,79],p:[52,82],l1:[[68,84],[60,88]],l2:[[68,82],[60,86]],a1:[[18,86],[14,76]],a2:[[36,80],[46,82]],band:[[66,84],[66,82]]},B:{h:[16,74],n:[25,79],p:[52,82],l1:[[68,84],[60,88]],l2:[[66,66],[60,86]],a1:[[18,86],[14,76]],a2:[[36,80],[46,82]],band:[[66,84],[64,67]]}},
+tke:{n:'Terminale Knie-Streckung',q:'terminal knee extension band',c:['Band hinter dem Knie, vorn fest verankert','Knie leicht gebeugt starten','Knie gegen den Zug vollständig strecken, Oberschenkel anspannen','2 s halten, 15× je Seite'],f:'Hüfte schiebt statt Knie streckt',
+ post:92,A:st({l1:[[56,70],[50,89]],band:[[55,70],[92,70]]}),B:st({band:[[51,70],[92,70]]})},
+ankleband:{n:'Fußgelenk gegen Band',q:'fußgelenk stärken theraband',c:['Sitzend, Bein lang, Band um den Vorfuß','Fuß gegen den Zug heranziehen, dann nach innen und nach außen drehen','Langsam zurück, Unterschenkel bleibt ruhig','15× je Richtung'],f:'Bewegung aus dem Knie statt dem Fuß',
+ post:96,A:{h:[28,46],n:[28,55],p:[30,84],l1:[[55,84],[78,84],[85,80]],l2:[[54,85],[76,86],[82,84]],a1:[[36,70],[44,80]],a2:[[35,71],[43,81]],band:[[85,80],[96,80]]},B:{h:[28,46],n:[28,55],p:[30,84],l1:[[55,84],[78,84],[80,75]],l2:[[54,85],[76,86],[82,84]],a1:[[36,70],[44,80]],a2:[[35,71],[43,81]],band:[[80,75],[96,80]]}},
+shortfoot:{n:'Short Foot (Fußgewölbe)',q:'short foot übung fußgewölbe',custom:{A:'M14 82 Q50 79 84 80 L88 86 L12 86 Z',B:'M14 82 Q46 68 76 79 L84 86 L12 86 Z'},c:['Barfuß, Fuß flach auf dem Boden','Großzehenballen Richtung Ferse ziehen, ohne die Zehen zu krallen','Das Gewölbe hebt sich, 5 s halten','10× je Fuß, später im Stehen auf einem Bein'],f:'Zehen krallen sich ein'},
+bridge:{n:'Glute Bridge mit Band',q:'glute bridge miniband',c:['Rückenlage, Füße hüftbreit, Miniband über den Knien','Knie leicht nach außen gegen das Band drücken','Becken anheben, bis Knie, Hüfte und Schultern eine Linie bilden','Oben 2 s halten'],f:'Hohlkreuz statt Po-Spannung',
+ A:{h:[18,80],n:[27,84],p:[52,84],l1:[[66,66],[74,89]],l2:[[65,67],[73,89]],a1:[[36,86],[46,87]],a2:[[35,86],[45,87]],band:[[64,66],[67,66]]},B:{h:[18,80],n:[27,82],p:[50,68],l1:[[67,62],[74,89]],l2:[[66,63],[73,89]],a1:[[36,86],[46,87]],a2:[[35,86],[45,87]],band:[[65,62],[68,62]]}},
+pallof:{n:'Pallof Press',q:'pallof press band',fr:1,post:6,c:['Seitlich zum Anker, Band auf Brusthöhe','Hände an die Brust, Füße hüftbreit','Arme gerade nach vorn drücken, Rumpf dreht nicht mit','2 s halten, zurück, 10× je Seite'],f:'Oberkörper dreht zum Anker',
+ A:{h:[52,14],n:[52,23],p:[52,54],l1:[[47,71],[46,89]],l2:[[57,71],[58,89]],a1:[[44,38],[50,34]],a2:[[60,38],[54,34]],band:[[52,34],[6,36]]},B:{h:[52,14],n:[52,23],p:[52,54],l1:[[47,71],[46,89]],l2:[[57,71],[58,89]],a1:[[48,30],[52,30]],a2:[[56,30],[52,30]],band:[[52,30],[6,36]]}},
+extrot:{n:'Schulter-Außenrotation',q:'schulter außenrotation theraband',fr:1,c:['Ellbogen 90° gebeugt, eng am Körper','Band zwischen den Händen leicht gespannt','Unterarme nach außen drehen, Ellbogen bleiben am Körper','Schützt die Schultern bei Kettlebell-Übungen'],f:'Ellbogen lösen sich vom Körper',
+ A:{h:[50,12],n:[50,21],p:[50,52],l1:[[46,71],[45,89]],l2:[[54,71],[55,89]],a1:[[42,38],[46,46]],a2:[[58,38],[54,46]],band:[[46,46],[54,46]]},B:{h:[50,12],n:[50,21],p:[50,52],l1:[[46,71],[45,89]],l2:[[54,71],[55,89]],a1:[[42,38],[32,42]],a2:[[58,38],[68,42]],band:[[32,42],[68,42]]}},
+};
+const E=(e,d,t)=>({e,d,t:t||LIB[e].n});
+function fig(ex,P){
+  if(ex.custom)return`<path d="${ex.custom[P]}" fill="var(--s2)" stroke="currentColor" stroke-width="1.6"/><path d="M${P==='A'?'30 81 Q50 79 70 80':'30 79 Q46 70 66 79'}" fill="none" stroke="var(--teal)" stroke-width="1.4" stroke-dasharray="2 2"/>`;
+  const p=ex[P],L=(...a)=>`<polyline points="${a.map(q=>q.join(',')).join(' ')}"/>`,fr=ex.fr;
+  const leg=(l,dx)=>{const hip=[p.p[0]+(fr?dx:0),p.p[1]];const an=l[1],toe=l[2]||(fr?[an[0]+dx*.6,an[1]+1]:[an[0]+7,an[1]+1.5]);return L(hip,l[0],an,toe)};
+  let s=`<line x1="2" y1="${fr?90.5:90}" x2="98" y2="${fr?90.5:90}" stroke="var(--hair)" stroke-width="1"/>`;
+  if(ex.wall)s+=`<line x1="${ex.wall}" y1="4" x2="${ex.wall}" y2="90" stroke="var(--dim)" stroke-width="2"/>`;
+  if(ex.chair)s+=`<path d="M28 60 H48 M30 60 V90 M46 60 V90 M28 60 V34" stroke="var(--dim)" stroke-width="2" fill="none"/>`;
+  if(ex.post)s+=`<rect x="${ex.post-2}" y="20" width="4" height="70" rx="1" fill="var(--dim)"/>`;
+  s+=`<g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity=".55">${leg(p.l2,4)}${L(p.n,...p.a2)}</g>`;
+  s+=`<g stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" fill="none">${L(p.n,...(p.sp?[p.sp]:[]),p.p)}${leg(p.l1,-4)}${L(p.n,...p.a1)}</g>`;
+  s+=`<circle cx="${p.h[0]}" cy="${p.h[1]}" r="5.2" fill="var(--bg)" stroke="currentColor" stroke-width="3"/>`;
+  for(const k of ['kb','kb2'])if(p[k])s+=`<g fill="var(--blue)"><circle cx="${p[k][0]}" cy="${p[k][1]+1}" r="3.6"/><path d="M${p[k][0]-2.6} ${p[k][1]-1.5} a2.6 2.6 0 0 1 5.2 0" fill="none" stroke="var(--blue)" stroke-width="1.4"/></g>`;
+  if(p.band)s+=`<polyline points="${p.band.map(q=>q.join(',')).join(' ')}" fill="none" stroke="var(--teal)" stroke-width="2" stroke-linecap="round"/>`;
+  return s;
+}
+function exCard(key,dose){
+  const ex=LIB[key];if(!ex)return'';
+  const yt='https://www.youtube.com/results?search_query='+encodeURIComponent(ex.q);
+  return`<div class="figs"><figure><svg viewBox="0 0 100 94" role="img" aria-label="${esc(ex.n)}: Startposition">${fig(ex,'A')}</svg><figcaption>Start</figcaption></figure><figure><svg viewBox="0 0 100 94" role="img" aria-label="${esc(ex.n)}: Endposition">${fig(ex,'B')}</svg><figcaption>Ende</figcaption></figure></div>
+  <h3 style="margin-top:14px">${esc(ex.n)}</h3>${dose?`<p class="pill" style="margin-top:6px">${esc(dose)}</p>`:''}
+  <ol class="cues">${ex.c.map(c=>`<li>${esc(c)}</li>`).join('')}</ol>
+  <p class="note"><span class="dot" style="--c:var(--y)"></span><span>Häufiger Fehler: ${esc(ex.f)}</span></p>
+  <a class="vid" href="${yt}" target="_blank" rel="noopener">Videos ansehen (YouTube-Suche)</a>`;
+}
+
 /* ---------- plan ---------- */
 const PH=[
  {n:'Wiedereinstieg',w:4,c:'Gewohnheit, Sehne belastbar machen, locker laufen'},
@@ -311,19 +416,24 @@ function phaseOf(w){
   return{i:4,k:1};
 }
 const Z2=()=>P.age?`Puls unter ${180-P.age} (Zone 2), Sprechen in ganzen Sätzen möglich`:'Tempo, bei dem du in ganzen Sätzen sprechen kannst';
-const MOB={id:'mob',t:'Mobilität 10 min',k:'mob',x:['Knie-zur-Wand je Seite 10× (Sprunggelenk)','Hüftbeuger-Dehnung je Seite 45 s','90/90-Hüftwechsel 8×','Brustwirbel-Rotation im Vierfüßler je Seite 8×','Einbeinstand je Seite 3× 30 s (ab Woche 3 mit Augen zu)']};
-const ACH=lvl=>({id:'ach',t:'Achilles-Programm',k:'ach',x:lvl==='g'?['Isometrie: beidbeinig auf Zehenspitzen halten 5× 45 s','Wadenheben am Boden (nicht über Stufenkante) 3× 15, 3 s runter','Sitzendes Wadenheben, 16-kg-Kettlebell auf dem Knie, 3× 15 je Seite','Schmerz dabei höchstens 3/10, am nächsten Morgen nicht schlechter']:['Nur Isometrie: auf Zehenspitzen halten 5× 45 s, Schmerz unter 3/10','Kein Laufen, keine Sprünge, keine Swings heute']});
+const MOBS=[
+ [E('ktw','10× je Seite'),E('hipflex','45 s je Seite'),E('ninety','8× Wechsel'),E('tspine','8× je Seite'),E('balance','3× 30 s je Seite')],
+ [E('catcow','10×'),E('wgs','5× je Seite'),E('squathold','2× 45 s'),E('openbook','8× je Seite'),E('balance','3× 30 s je Seite')],
+ [E('hamfloss','10× je Seite'),E('ktw','10× je Seite'),E('hipflex','45 s je Seite'),E('tspine','8× je Seite'),E('balance','3× 30 s je Seite, Augen zu')]];
+const mob=date=>{const i=Math.floor(parse(date)/864e5)%3;return{id:'mob',t:'Mobilität 10 min',k:'mob',x:MOBS[(i+3)%3]}};
+const BAND={id:'band',t:'Gelenk-Stabi mit Band 12 min',k:'band',x:[E('latwalk','3× 10 Schritte je Seite'),E('clam','3× 15 je Seite'),E('tke','3× 15 je Seite'),E('bridge','3× 12'),E('ankleband','15× je Richtung'),E('shortfoot','10× 5 s je Fuß'),E('extrot','2× 15'),'Miniband für Knie/Hüfte, langes Band für Fuß und Schulter']};
+const ACH=lvl=>({id:'ach',t:'Achilles-Programm',k:'ach',x:lvl==='g'?[E('calfhold','5× 45 s'),E('calfraise','3× 15, 3 s runter'),E('soleus','3× 15 je Seite, 16 kg'),'Schmerz dabei höchstens 3/10, am nächsten Morgen nicht schlechter']:[E('calfhold','5× 45 s, Schmerz unter 3/10'),'Kein Laufen, keine Sprünge, keine Swings heute']});
 function strength(type,ph){
   const lvl=Math.min(ph,3);
-  const A=[['Goblet Squat 16 kg, 3 s runter','3× 10','3× 12','4× 12'],['Kettlebell-Kreuzheben einbeinig (Waage) 12–16 kg','3× 8 je Seite','3× 10 je Seite','4× 10 je Seite'],['Einarmiges Rudern 16 kg','3× 10 je Seite','3× 12 je Seite','4× 12 je Seite'],['Farmer Walk 2× Kettlebell','4× 30 m','4× 40 m','5× 40 m'],['Dead Bug','3× 8 je Seite','3× 10 je Seite','3× 12 je Seite']];
-  const B=[['Kettlebell Swing 16 kg (nur bei Achilles grün)','5× 10','6× 15','8× 15'],['Split Squat 12 kg','3× 8 je Seite','3× 10 je Seite','4× 10 je Seite'],['Bodendrücken 16 kg einarmig','3× 10 je Seite','3× 12 je Seite','4× 12 je Seite'],['Suitcase Carry 16 kg','3× 30 m je Seite','4× 30 m je Seite','4× 40 m je Seite'],['Seitstütz','3× 20 s je Seite','3× 30 s je Seite','3× 40 s je Seite']];
-  return (type==='A'?A:B).map(e=>`${e[0]}: ${e[lvl+1]}`);
+  const A=[['goblet','Goblet Squat 16 kg, 3 s runter','3× 10','3× 12','4× 12'],['slrdl','Einbeinige Waage 12–16 kg','3× 8 je Seite','3× 10 je Seite','4× 10 je Seite'],['row','Einarmiges Rudern 16 kg','3× 10 je Seite','3× 12 je Seite','4× 12 je Seite'],['farmer','Farmer Walk 2× Kettlebell','4× 30 m','4× 40 m','5× 40 m'],['deadbug','Dead Bug','3× 8 je Seite','3× 10 je Seite','3× 12 je Seite']];
+  const B=[['swing','Kettlebell Swing 16 kg (nur bei Achilles grün)','5× 10','6× 15','8× 15'],['split','Split Squat 12 kg','3× 8 je Seite','3× 10 je Seite','4× 10 je Seite'],['floor','Bodendrücken 16 kg einarmig','3× 10 je Seite','3× 12 je Seite','4× 12 je Seite'],['suitcase','Suitcase Carry 16 kg','3× 30 m je Seite','4× 30 m je Seite','4× 40 m je Seite'],['side','Seitstütz','3× 20 s je Seite','3× 30 s je Seite','3× 40 s je Seite']];
+  return (type==='A'?A:B).map(e=>E(e[0],e[lvl+2],e[1]));
 }
 function dayPlan(date){
   const w=weekNo(date),N=totalWeeks();
-  if(w<1)return{pre:true,items:[MOB]};
+  if(w<1)return{pre:true,items:[mob(date)]};
   if(date===P.race)return{race:true,ph:5,items:[{id:'race',t:'Halbmarathon',k:'run',x:['Erste 5 km bewusst 5:50/km, dann 5:40/km','Gel bei km 8 und 14, Wasser an jeder Station','Ziel: unter 2:00 h']}]};
-  if(w>N)return{post:true,items:[MOB]};
+  if(w>N)return{post:true,items:[mob(date)]};
   const {i:ph,k}=phaseOf(w),dow=(parse(date).getDay()+6)%7,del=w%4===0&&ph>0&&ph<5,f=del?.7:1;
   const m=x=>Math.round(x*f/5)*5,items=[];
   const run=(min,txt)=>({id:'run',t:`Lauf ${m(min)} min locker`,k:'run',x:[txt||Z2(),'Flach, weicher Untergrund wenn möglich','Am nächsten Morgen Achilles-Wert ehrlich eintragen']});
@@ -355,7 +465,8 @@ function dayPlan(date){
       break;
     case 6:items.push({id:'rest',t:'Ruhetag',k:'rest',x:['Spaziergang 20–30 min','Früh ins Bett: dein größter Hebel gerade']});break;
   }
-  items.push(MOB);
+  if(dow===1||dow===4||dow===6)items.push(BAND);
+  items.push(mob(date));
   return{w,ph,k,del,items};
 }
 function adjust(date,plan){
@@ -364,13 +475,13 @@ function adjust(date,plan){
   if(a.lvl==='y'||a.lvl==='r'){
     items=items.map(x=>{
       if(x.k==='run')return{id:'end',t:'Rad oder Rudern statt Laufen',k:'end',x:[`Gleiche Dauer wie geplant, ${Z2()}`,'Ersetzt: '+x.t]};
-      if(x.id==='str')return{...x,x:x.x.filter(l=>!/Swing|Split/.test(l)).concat('Heute ohne Swings und Ausfallschritte')};
-      if(x.id==='ach')return ACH('y');return x});
+      if(x.id==='str')return{...x,x:x.x.filter(l=>!/Swing|Split/.test(l.t||l)).concat('Heute ohne Swings und Ausfallschritte')};
+      if(x.id==='ach')return ACH('y');if(x.id==='band')return{...x,x:x.x.filter(l=>!l.e||!/latwalk|bridge/.test(l.e))};return x});
     if(!items.some(x=>x.id==='ach'))items.unshift(ACH('y'));
-    if(a.lvl==='r'){items=items.filter(x=>x.k==='ach'||x.k==='mob'||x.k==='rest');notes.push(['bad',`Achilles ${a.p}/10${a.jump?' und deutlich schlechter als gestern':''}: heute nur Isometrie und Mobilität. Hält das zwei Tage an, Physio kontaktieren.`])}
+    if(a.lvl==='r'){items=items.filter(x=>x.k==='ach'||x.k==='mob'||x.k==='rest'||x.k==='band');notes.push(['bad',`Achilles ${a.p}/10${a.jump?' und deutlich schlechter als gestern':''}: heute nur Isometrie und Mobilität. Hält das zwei Tage an, Physio kontaktieren.`])}
     else notes.push(['warn',`Achilles ${a.p}/10: Laufen wird heute durch Rad oder Rudern ersetzt.`]);
   }
-  if(z==='r'&&a.lvl!=='r'){items=items.map(x=>x.k==='run'||x.k==='end'||x.k==='str'?{id:'end',t:'Erholung: 30 min lockeres Gehen',k:'end',x:['Recovery rot: Belastung heute bringt nichts außer Risiko','Ersetzt: '+x.t]}:x);notes.push(['bad','Recovery rot: Training wird zu aktiver Erholung.'])}
+  if(z==='r'&&a.lvl!=='r'){items=items.map(x=>x.k==='run'||x.k==='end'||x.k==='str'||x.k==='band'?{id:'end',t:'Erholung: 30 min lockeres Gehen',k:'end',x:['Recovery rot: Belastung heute bringt nichts außer Risiko','Ersetzt: '+x.t]}:x);notes.push(['bad','Recovery rot: Training wird zu aktiver Erholung.'])}
   else if(z==='y')notes.push(['warn','Recovery gelb: alles nur in Zone 2, Umfang etwa −20 %. Tempo-Einheiten heute locker laufen.']);
   if(r.cap)notes.push(['bad',r.cap+': mögliches Infekt-Signal. Kein intensives Training.']);
   if(plan.del)notes.push(['ok','Entlastungswoche: Umfang −30 %, damit die Anpassung ankommt.']);
@@ -401,9 +512,9 @@ function ring(val,max,col,big,lbl,sub){
   const R=44,C=2*Math.PI*R,f=val==null?0:clamp(val/max,0,1);
   return`<div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${R}" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="5"/><circle class="v" cx="50" cy="50" r="${R}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-f)}" transform="rotate(-90 50 50)"/><text x="50" y="${sub?52:57}" text-anchor="middle" fill="currentColor" font-family="Geist,Inter,sans-serif" font-weight="600" font-size="22" letter-spacing="-.5">${esc(big)}</text>${sub?`<text x="50" y="67" text-anchor="middle" fill="#8b979d" font-size="8.5">${esc(sub)}</text>`:''}</svg><div class="lbl">${esc(lbl)}</div></div>`;
 }
-const KC={run:'var(--acc)',str:'var(--blue)',end:'var(--teal)',ach:'var(--y)',mob:'var(--lav)',rest:'var(--dim)'};
-const KN={run:'Lauf',str:'Kraft',end:'Cardio',ach:'Sehne',mob:'Mobilität',rest:'Ruhe'};
-function exRows(x){return`<ul class="ex">${x.x.map(l=>{const i=l.lastIndexOf(': ');return i>0&&l.length-i<24?`<li><span>${esc(l.slice(0,i))}</span><em>${esc(l.slice(i+2))}</em></li>`:`<li><span>${esc(l)}</span></li>`}).join('')}</ul>`}
+const KC={run:'var(--acc)',str:'var(--blue)',end:'var(--teal)',ach:'var(--y)',mob:'var(--lav)',band:'#f472b6',rest:'var(--dim)'};
+const KN={run:'Lauf',str:'Kraft',end:'Cardio',ach:'Sehne',mob:'Mobilität',band:'Gelenke',rest:'Ruhe'};
+function exRows(x){return`<ul class="ex">${x.x.map(l=>{if(l.e)return`<li><button class="exb" data-ex="${l.e}" data-d="${esc(l.d)}"><span><svg class="ico" viewBox="0 0 100 94">${fig(LIB[l.e],'B')}</svg>${esc(l.t)}</span><em>${esc(l.d)}</em></button></li>`;const i=l.lastIndexOf(': ');return i>0&&l.length-i<24?`<li><span>${esc(l.slice(0,i))}</span><em>${esc(l.slice(i+2))}</em></li>`:`<li><span>${esc(l)}</span></li>`}).join('')}</ul>`}
 function task(x,done,chk){return`<div class="task${done?' done':''}" style="--c:${KC[x.k]}">${chk?`<input type="checkbox" class="chk" data-id="${x.id}" ${done?'checked':''} aria-label="${esc(x.t)} erledigt">`:`<span class="dot" style="margin-top:18px"></span>`}<details><summary><span class="tt"><b>${esc(x.t)}${x.hard?'<span class="tag">intensiv</span>':''}</b><span>${KN[x.k]} · ${x.x.length} Punkte</span></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg></summary>${exRows(x)}</details></div>`}
 function doneMap(){return D[cur]?.done||{}}
 function renderHeute(){
@@ -526,6 +637,10 @@ $('#chatF').onsubmit=async e=>{e.preventDefault();const q=$('#chatIn').value.tri
   const msgs=chat.map((m,i)=>i===0?{role:'user',content:`${SYS}\n\nDaten (JSON):\n${context()}\n\nFrage: ${m.content}`}:m);
   const t=await ask(msgs,out);if(t)chat.push({role:'assistant',content:t});else chat.pop()};
 
+document.addEventListener('click',e=>{const b=e.target.closest('.exb');if(!b)return;e.preventDefault();$('#exBody').innerHTML=exCard(b.dataset.ex,b.dataset.d);$('#exSheet').classList.add('open');$('#exClose').focus()});
+$('#exClose').onclick=()=>$('#exSheet').classList.remove('open');
+$('#exSheet').onclick=e=>{if(e.target.id==='exSheet')$('#exSheet').classList.remove('open')};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.sheet.open').forEach(x=>x.classList.remove('open'))});
 /* ---------- boot ---------- */
 {const L=lsGet();if(L.P)P={...DEF,...L.P};if(L.D)D=L.D}
 window.addEventListener('hashchange',show);
