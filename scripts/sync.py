@@ -216,6 +216,13 @@ def main():
     today = dt.date.today()
     start, end = (today - dt.timedelta(days=n)).isoformat(), (today + dt.timedelta(days=1)).isoformat()
     token = access_token()
+    try:  # Ist das Google-Konto mit Google Health verknüpft?
+        http("GET", "https://health.googleapis.com/v4/users/me/identity", token)
+    except RuntimeError as e:
+        if "ACCOUNT_NOT_LINKED" in str(e):
+            sys.exit("Das Google-Konto ist nicht mit Google Health verknüpft: in der Google-Health-App "
+                     "mit demselben Konto anmelden, mit dem der Refresh Token erstellt wurde.")
+        raise
     days, raw, errors = collect(token, start, end)
     payload = {
         "updated": dt.datetime.now().astimezone().isoformat(timespec="minutes"),
