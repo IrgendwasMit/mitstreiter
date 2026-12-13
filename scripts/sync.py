@@ -1,0 +1,243 @@
+#!/usr/bin/env python3
+"""Mitstreiter: holt Tageswerte aus der Google-Health-API und legt sie als
+mitstreiter-health.json in Google Drive ab. Nur Standardbibliothek.
+
+Umgebungsvariablen (GitHub Secrets): GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
+GOOGLE_REFRESH_TOKEN. Optional: DAYS (Standard 35), TZ (Europe/Berlin),
+DRY_RUN=1 (nur ausgeben, nichts hochladen).
+"""
+import datetime as dt
+import json
+import os
+import re
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+API = "https://health.googleapis.com/v4/users/me/dataTypes"
+FILE_NAME = "mitstreiter-health.json"
+
+
+def http(method, url, token=None, data=None, headers=None):
+    h = dict(headers or {})
+    if token:
+        h["Authorization"] = "Bearer " + token
+    req = urllib.request.Request(url, data=data, method=method, headers=h)
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            body = r.read()
+            return json.loads(body) if body else {}
+    except urllib.error.HTTPError as e:
+        msg = e.read().decode("utf-8", "replace")[:600]
+        raise RuntimeError(f"{method} {url.split('?')[0]} -> {e.code}: {msg}") from None
+
+
+def access_token():
+    data = urllib.parse.urlencode({
+        "client_id": os.environ["GOOGLE_CLIENT_ID"],
+        "client_secret": os.environ["GOOGLE_CLIENT_SECRET"],
+        "refresh_token": os.environ["GOOGLE_REFRESH_TOKEN"],
+        "grant_type": "refresh_token",
+    }).encode()
+    r = http("POST", "https://oauth2.googleapis.com/token", data=data,
+             headers={"Content-Type": "application/x-www-form-urlencoded"})
+    if "refresh_token_expires_in" in r:
+        days = int(r["refresh_token_expires_in"]) / 86400
+        print(f"WARNUNG: Refresh-Token läuft in {days:.1f} Tagen ab (App steht noch auf 'Testing').")
+    return r["access_token"]
+
+
+def list_points(token, dtype, flt, reconcile=False):
+    out, page = [], None
+    while True:
+        q = {"filter": flt}
+        if page:
+            q["pageToken"] = page
+        url = f"{API}/{dtype}/dataPoints{':reconcile' if reconcile else ''}?" + urllib.parse.urlencode(q)
+        r = http("GET", url, token)
+        out += r.get("dataPoints", [])
+        page = r.get("nextPageToken")
+        if not page:
+            return out
+
+
+def camel(s):
+    a = s.split("-")
+    return a[0] + "".join(x.title() for x in a[1:])
+
+
+def ymd(d):
+    return f"{d['year']:04d}-{d['month']:02d}-{d['day']:02d}"
+
+
+def numbers(obj, prefix=""):
+    """Alle Zahlenfelder eines Datenpunkts flach als {pfad: wert}."""
+    out = {}
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            out.update(numbers(v, f"{prefix}{k}."))
+    elif isinstance(obj, (int, float)) and not isinstance(obj, bool):
+        out[prefix[:-1]] = obj
+    elif isinstance(obj, str) and re.fullmatch(r"-?\d+(\.\d+)?", obj):
+        out[prefix[:-1]] = float(obj)
+    return out
+
+
+def pick(nums, patterns):
+    for p in patterns:
+        for k, v in nums.items():
+            if re.search(p, k, re.I) and not re.search(r"date\.|year|month|day$", k):
+                return v
+    return None
+
+
+# dataType -> (Feldname in unserer Datei, Suchmuster für das Wertfeld)
+DAILY = {
+    "daily-heart-rate-variability": ("hrv", [r"rmssd", r"milli", r"variability"]),
+    "daily-resting-heart-rate": ("rhr", [r"beatsPerMinute", r"bpm", r"rate"]),
+    "daily-respiratory-rate": ("resp", [r"breathsPerMinute", r"rate"]),
+    "daily-oxygen-saturation": ("spo2", [r"average", r"percent", r"saturation"]),
+    "daily-vo2-max": ("vo2", [r"vo2", r"max"]),
+}
+
+
+def local_date(ts, offset):
+    t = dt.datetime.fromisoformat(ts.replace("Z", "+00:00"))
+    return (t + dt.timedelta(seconds=int(str(offset).rstrip("s") or 0))).date().isoformat()
+
+
+def collect(token, start, end):
+    days, raw, errors = {}, {}, []
+
+    def day(d):
+        return days.setdefault(d, {"date": d})
+
+    for dtype, (key, pats) in DAILY.items():
+        name = camel(dtype)
+        try:
+            pts = list_points(token, dtype, f'{name}.date >= "{start}" AND {name}.date < "{end}"')
+        except RuntimeError as e:
+            errors.append(str(e)); continue
+        if pts:
+            raw[dtype] = pts[0]
+        for p in pts:
+            body = p.get(name) or next((v for k, v in p.items() if isinstance(v, dict) and "date" in v), None)
+            if not body or "date" not in body:
+                continue
+            v = pick(numbers({k: v for k, v in body.items() if k != "date"}), pats)
+            if v is not None:
+                day(ymd(body["date"]))[key] = round(float(v), 2)
+
+    try:  # Hauttemperatur: Abweichung zur eigenen Baseline
+        pts = list_points(token, "daily-sleep-temperature-derivations",
+                          f'dailySleepTemperatureDerivations.date >= "{start}" AND dailySleepTemperatureDerivations.date < "{end}"')
+        for p in pts:
+            b = p.get("dailySleepTemperatureDerivations", {})
+            if "nightlyTemperatureCelsius" in b and "baselineTemperatureCelsius" in b:
+                day(ymd(b["date"]))["tmp"] = round(b["nightlyTemperatureCelsius"] - b["baselineTemperatureCelsius"], 2)
+    except RuntimeError as e:
+        errors.append(str(e))
+
+    try:  # Schlaf: Hauptschlaf, dem Aufwachtag zugeordnet
+        pts = list_points(token, "sleep",
+                          f'sleep.interval.civil_end_time >= "{start}" AND sleep.interval.civil_end_time < "{end}"',
+                          reconcile=True)
+        for p in pts:
+            s = p.get("sleep", {})
+            iv, summ = s.get("interval", {}), s.get("summary", {})
+            if "endTime" not in iv or "minutesAsleep" not in summ:
+                continue
+            d = day(local_date(iv["endTime"], iv.get("endUtcOffset", "0s")))
+            mins = int(float(summ["minutesAsleep"]))
+            if mins > d.get("sleep", 0):
+                d["sleep"] = mins
+    except RuntimeError as e:
+        errors.append(str(e))
+
+    try:  # Gewicht
+        pts = list_points(token, "weight",
+                          f'weight.sample_time.civil_time >= "{start}" AND weight.sample_time.civil_time < "{end}"')
+        if pts:
+            raw["weight"] = pts[0]
+        for p in pts:
+            w = p.get("weight", {})
+            st = w.get("sampleTime", {})
+            nums = numbers({k: v for k, v in w.items() if k != "sampleTime"})
+            g = pick(nums, [r"gram"]); kg = pick(nums, [r"kilo", r"weight"])
+            val = g / 1000 if g else kg
+            if val and "physicalTime" in st:
+                day(local_date(st["physicalTime"], st.get("utcOffset", "0s")))["w"] = round(val, 1)
+    except RuntimeError as e:
+        errors.append(str(e))
+
+    try:  # Workouts
+        pts = list_points(token, "exercise",
+                          f'exercise.interval.civil_start_time >= "{start}" AND exercise.interval.civil_start_time < "{end}"')
+        for p in pts:
+            x = p.get("exercise", {})
+            iv, m = x.get("interval", {}), x.get("metricsSummary", {})
+            if "startTime" not in iv:
+                continue
+            d = day(local_date(iv["startTime"], iv.get("startUtcOffset", "0s")))
+            d.setdefault("workouts", []).append({
+                "name": x.get("displayName") or x.get("exerciseType"),
+                "min": round(int(str(x.get("activeDuration", "0s")).rstrip("s") or 0) / 60),
+                "km": round(int(m.get("distanceMillimeters", 0)) / 1e6, 2) or None,
+                "hr": int(m["averageHeartRateBeatsPerMinute"]) if "averageHeartRateBeatsPerMinute" in m else None,
+                "kcal": m.get("caloriesKcal"),
+            })
+    except RuntimeError as e:
+        errors.append(str(e))
+
+    return days, raw, errors
+
+
+def drive_upload(token, payload):
+    q = urllib.parse.urlencode({"q": f"name = '{FILE_NAME}' and trashed = false", "fields": "files(id)"})
+    found = http("GET", "https://www.googleapis.com/drive/v3/files?" + q, token).get("files", [])
+    body = json.dumps(payload, ensure_ascii=False, indent=1).encode()
+    if found:
+        fid = found[0]["id"]
+        http("PATCH", f"https://www.googleapis.com/upload/drive/v3/files/{fid}?uploadType=media", token,
+             data=body, headers={"Content-Type": "application/json"})
+        return fid
+    boundary = "mitstreiter-boundary"
+    meta = json.dumps({"name": FILE_NAME, "mimeType": "application/json"})
+    multipart = (f"--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{meta}\r\n"
+                 f"--{boundary}\r\nContent-Type: application/json\r\n\r\n").encode() + body + f"\r\n--{boundary}--".encode()
+    r = http("POST", "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart", token,
+             data=multipart, headers={"Content-Type": f"multipart/related; boundary={boundary}"})
+    return r["id"]
+
+
+def main():
+    n = int(os.environ.get("DAYS", "35"))
+    today = dt.date.today()
+    start, end = (today - dt.timedelta(days=n)).isoformat(), (today + dt.timedelta(days=1)).isoformat()
+    token = access_token()
+    days, raw, errors = collect(token, start, end)
+    payload = {
+        "updated": dt.datetime.now().astimezone().isoformat(timespec="minutes"),
+        "source": "Google Health API",
+        "days": [days[k] for k in sorted(days)],
+        "errors": errors,
+    }
+    filled = sum(1 for d in payload["days"] if len(d) > 1)
+    print(f"{filled} Tage mit Daten zwischen {start} und {today}.")
+    for e in errors:
+        print("FEHLER:", e)
+    if os.environ.get("DEBUG"):
+        # Nur Feldnamen und Struktur, um das Mapping zu prüfen
+        print(json.dumps(raw, indent=1)[:4000])
+    if os.environ.get("DRY_RUN"):
+        print(json.dumps(payload, ensure_ascii=False, indent=1)[:3000])
+        return
+    fid = drive_upload(token, payload)
+    print("Drive-Datei aktualisiert:", fid)
+    if errors and not filled:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

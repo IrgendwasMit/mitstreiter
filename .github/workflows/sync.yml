@@ -1,0 +1,43 @@
+name: Google Health abrufen
+
+on:
+  schedule:
+    # UTC; entspricht im Winter 6:20, 7:20 und 8:50 Uhr deutscher Zeit
+    - cron: "20 5 * * *"
+    - cron: "20 6 * * *"
+    - cron: "50 7 * * *"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Wie viele Tage zurück"
+        default: "35"
+      debug:
+        description: "Feldnamen der API im Log zeigen (keine Werte speichern)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: health-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Daten holen und in Google Drive ablegen
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          DAYS: ${{ inputs.days || '35' }}
+          DEBUG: ${{ inputs.debug && '1' || '' }}
+          TZ: Europe/Berlin
+        run: python3 scripts/sync.py
