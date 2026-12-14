@@ -210,17 +210,43 @@ def collect(token, start, end):
     return days, raw, errors
 
 
+FOLDER = "application/vnd.google-apps.folder"
+DRIVE = "https://www.googleapis.com/drive/v3/files"
+
+
+def drive_find(token, q):
+    qs = urllib.parse.urlencode({"q": q + " and trashed = false", "fields": "files(id,parents)"})
+    return http("GET", f"{DRIVE}?{qs}", token).get("files", [])
+
+
+def drive_folder(token, name, parent=None):
+    """Ordner finden oder anlegen. Mit drive.file sieht das Skript nur selbst angelegte Ordner."""
+    q = f"name = '{name}' and mimeType = '{FOLDER}'" + (f" and '{parent}' in parents" if parent else "")
+    found = drive_find(token, q)
+    if found:
+        return found[0]["id"]
+    meta = {"name": name, "mimeType": FOLDER, **({"parents": [parent]} if parent else {})}
+    return http("POST", DRIVE + "?fields=id", token, data=json.dumps(meta).encode(),
+                headers={"Content-Type": "application/json"})["id"]
+
+
 def drive_upload(token, payload):
-    q = urllib.parse.urlencode({"q": f"name = '{FILE_NAME}' and trashed = false", "fields": "files(id)"})
-    found = http("GET", "https://www.googleapis.com/drive/v3/files?" + q, token).get("files", [])
+    """Legt die Datei unter Claude_Code/Mitstreiter ab. Ein vorhandener Mitstreiter-Ordner
+    wird nicht wieder verschoben, auch wenn du ihn in Drive selbst umgehängt hast."""
+    sub = drive_find(token, f"name = 'Mitstreiter' and mimeType = '{FOLDER}'")
+    target = sub[0]["id"] if sub else drive_folder(token, "Mitstreiter", drive_folder(token, "Claude_Code"))
+    found = drive_find(token, f"name = '{FILE_NAME}'")
     body = json.dumps(payload, ensure_ascii=False, indent=1).encode()
     if found:
-        fid = found[0]["id"]
-        http("PATCH", f"https://www.googleapis.com/upload/drive/v3/files/{fid}?uploadType=media", token,
+        fid, parents = found[0]["id"], found[0].get("parents", [])
+        move = ""
+        if target not in parents:
+            move = "&addParents=" + target + ("&removeParents=" + ",".join(parents) if parents else "")
+        http("PATCH", f"https://www.googleapis.com/upload/drive/v3/files/{fid}?uploadType=media{move}", token,
              data=body, headers={"Content-Type": "application/json"})
         return fid
     boundary = "mitstreiter-boundary"
-    meta = json.dumps({"name": FILE_NAME, "mimeType": "application/json"})
+    meta = json.dumps({"name": FILE_NAME, "mimeType": "application/json", "parents": [target]})
     multipart = (f"--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{meta}\r\n"
                  f"--{boundary}\r\nContent-Type: application/json\r\n\r\n").encode() + body + f"\r\n--{boundary}--".encode()
     r = http("POST", "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart", token,
