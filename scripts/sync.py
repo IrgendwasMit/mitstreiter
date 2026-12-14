@@ -126,7 +126,8 @@ def collect(token, start, end):
     for dtype, (key, pats) in DAILY.items():
         name = camel(dtype)
         try:
-            pts = list_points(token, dtype, f'{name}.date >= "{start}" AND {name}.date < "{end}"')
+            fn = dtype.replace("-", "_")  # Filter: snake_case, Antwort: camelCase
+            pts = list_points(token, dtype, f'{fn}.date >= "{start}" AND {fn}.date < "{end}"')
         except RuntimeError as e:
             errors.append(str(e)); continue
         if pts:
@@ -143,7 +144,9 @@ def collect(token, start, end):
 
     try:  # Hauttemperatur: Abweichung zur eigenen Baseline
         pts = list_points(token, "daily-sleep-temperature-derivations",
-                          f'dailySleepTemperatureDerivations.date >= "{start}" AND dailySleepTemperatureDerivations.date < "{end}"')
+                          f'daily_sleep_temperature_derivations.date >= "{start}" AND daily_sleep_temperature_derivations.date < "{end}"')
+        if pts:
+            raw["daily-sleep-temperature-derivations"] = pts[0]
         for p in pts:
             b = p.get("dailySleepTemperatureDerivations", {})
             if "nightlyTemperatureCelsius" in b and "baselineTemperatureCelsius" in b:
@@ -257,7 +260,7 @@ def main():
         print("FEHLER:", e)
     if os.environ.get("DEBUG"):
         # Nur Feldnamen und Struktur, um das Mapping zu prüfen
-        print(json.dumps(raw, indent=1)[:4000])
+        print(json.dumps(raw, indent=1)[:12000])
     if os.environ.get("DRY_RUN"):
         print(json.dumps(payload, ensure_ascii=False, indent=1)[:3000])
         return
