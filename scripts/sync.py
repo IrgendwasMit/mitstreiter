@@ -104,9 +104,17 @@ DAILY = {
 }
 
 
+def secs(v):
+    """'657.524s' oder 657 -> Sekunden als float."""
+    try:
+        return float(str(v or 0).rstrip("s") or 0)
+    except ValueError:
+        return 0.0
+
+
 def local_date(ts, offset):
     t = dt.datetime.fromisoformat(ts.replace("Z", "+00:00"))
-    return (t + dt.timedelta(seconds=int(str(offset).rstrip("s") or 0))).date().isoformat()
+    return (t + dt.timedelta(seconds=secs(offset))).date().isoformat()
 
 
 def collect(token, start, end):
@@ -130,6 +138,8 @@ def collect(token, start, end):
             v = pick(numbers({k: v for k, v in body.items() if k != "date"}), pats)
             if v is not None:
                 day(ymd(body["date"]))[key] = round(float(v), 2)
+        if pts and not any(key in d for d in days.values()):
+            errors.append(f"{dtype}: Werte nicht erkannt, Feldnamen im Debug-Log prüfen")
 
     try:  # Hauttemperatur: Abweichung zur eigenen Baseline
         pts = list_points(token, "daily-sleep-temperature-derivations",
@@ -138,8 +148,8 @@ def collect(token, start, end):
             b = p.get("dailySleepTemperatureDerivations", {})
             if "nightlyTemperatureCelsius" in b and "baselineTemperatureCelsius" in b:
                 day(ymd(b["date"]))["tmp"] = round(b["nightlyTemperatureCelsius"] - b["baselineTemperatureCelsius"], 2)
-    except RuntimeError as e:
-        errors.append(str(e))
+    except Exception as e:
+        errors.append(f"{type(e).__name__}: {e}")
 
     try:  # Schlaf: Hauptschlaf, dem Aufwachtag zugeordnet
         pts = list_points(token, "sleep",
@@ -154,8 +164,8 @@ def collect(token, start, end):
             mins = int(float(summ["minutesAsleep"]))
             if mins > d.get("sleep", 0):
                 d["sleep"] = mins
-    except RuntimeError as e:
-        errors.append(str(e))
+    except Exception as e:
+        errors.append(f"{type(e).__name__}: {e}")
 
     try:  # Gewicht
         pts = list_points(token, "weight",
@@ -170,8 +180,8 @@ def collect(token, start, end):
             val = g / 1000 if g else kg
             if val and "physicalTime" in st:
                 day(local_date(st["physicalTime"], st.get("utcOffset", "0s")))["w"] = round(val, 1)
-    except RuntimeError as e:
-        errors.append(str(e))
+    except Exception as e:
+        errors.append(f"{type(e).__name__}: {e}")
 
     try:  # Workouts
         pts = list_points(token, "exercise",
@@ -184,13 +194,13 @@ def collect(token, start, end):
             d = day(local_date(iv["startTime"], iv.get("startUtcOffset", "0s")))
             d.setdefault("workouts", []).append({
                 "name": x.get("displayName") or x.get("exerciseType"),
-                "min": round(int(str(x.get("activeDuration", "0s")).rstrip("s") or 0) / 60),
-                "km": round(int(m.get("distanceMillimeters", 0)) / 1e6, 2) or None,
-                "hr": int(m["averageHeartRateBeatsPerMinute"]) if "averageHeartRateBeatsPerMinute" in m else None,
+                "min": round(secs(x.get("activeDuration")) / 60),
+                "km": round(float(m.get("distanceMillimeters", 0)) / 1e6, 2) or None,
+                "hr": round(float(m["averageHeartRateBeatsPerMinute"])) if "averageHeartRateBeatsPerMinute" in m else None,
                 "kcal": m.get("caloriesKcal"),
             })
-    except RuntimeError as e:
-        errors.append(str(e))
+    except Exception as e:
+        errors.append(f"{type(e).__name__}: {e}")
 
     return days, raw, errors
 
