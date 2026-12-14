@@ -44,6 +44,8 @@ def access_token(var="GOOGLE_REFRESH_TOKEN"):
     }).encode()
     r = http("POST", "https://oauth2.googleapis.com/token", data=data,
              headers={"Content-Type": "application/x-www-form-urlencoded"})
+    scopes = [x.rsplit("/", 1)[-1] for x in r.get("scope", "").split()]
+    print(f"{var}: Berechtigungen = {', '.join(scopes) or '?'}")
     if "refresh_token_expires_in" in r:
         days = int(r["refresh_token_expires_in"]) / 86400
         print(f"WARNUNG: Refresh-Token läuft in {days:.1f} Tagen ab (App steht noch auf 'Testing').")
