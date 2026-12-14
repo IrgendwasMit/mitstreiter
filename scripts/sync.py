@@ -37,9 +37,9 @@ def http(method, url, token=None, data=None, headers=None):
 
 def access_token(var="GOOGLE_REFRESH_TOKEN"):
     data = urllib.parse.urlencode({
-        "client_id": os.environ["GOOGLE_CLIENT_ID"],
-        "client_secret": os.environ["GOOGLE_CLIENT_SECRET"],
-        "refresh_token": os.environ[var],
+        "client_id": os.environ["GOOGLE_CLIENT_ID"].strip(),
+        "client_secret": os.environ["GOOGLE_CLIENT_SECRET"].strip(),
+        "refresh_token": os.environ[var].strip(),
         "grant_type": "refresh_token",
     }).encode()
     r = http("POST", "https://oauth2.googleapis.com/token", data=data,
@@ -213,7 +213,16 @@ def drive_upload(token, payload):
     return r["id"]
 
 
+def check_client_id():
+    cid = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+    if not cid.endswith(".apps.googleusercontent.com"):
+        sys.exit(f"GOOGLE_CLIENT_ID sieht falsch aus ({len(cid)} Zeichen, Ende "
+                 f"'...{cid[-12:]}'): erwartet wird die volle Client-ID, die auf "
+                 "'.apps.googleusercontent.com' endet.")
+
+
 def main():
+    check_client_id()
     n = int(os.environ.get("DAYS", "35"))
     today = dt.date.today()
     start, end = (today - dt.timedelta(days=n)).isoformat(), (today + dt.timedelta(days=1)).isoformat()
