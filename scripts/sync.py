@@ -96,10 +96,10 @@ def pick(nums, patterns):
 
 # dataType -> (Feldname in unserer Datei, Suchmuster für das Wertfeld)
 DAILY = {
-    "daily-heart-rate-variability": ("hrv", [r"rmssd", r"milli", r"variability"]),
-    "daily-resting-heart-rate": ("rhr", [r"beatsPerMinute", r"bpm", r"rate"]),
+    "daily-heart-rate-variability": ("hrv", [r"^averageHeartRateVariabilityMilliseconds$", r"rmssd", r"milli"]),
+    "daily-resting-heart-rate": ("rhr", [r"^beatsPerMinute$", r"bpm"]),
     "daily-respiratory-rate": ("resp", [r"breathsPerMinute", r"rate"]),
-    "daily-oxygen-saturation": ("spo2", [r"average", r"percent", r"saturation"]),
+    "daily-oxygen-saturation": ("spo2", [r"^averagePercentage$", r"average"]),
     "daily-vo2-max": ("vo2", [r"vo2", r"max"]),
 }
 
