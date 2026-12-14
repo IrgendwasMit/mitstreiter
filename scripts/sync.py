@@ -3,7 +3,9 @@
 mitstreiter-health.json in Google Drive ab. Nur Standardbibliothek.
 
 Umgebungsvariablen (GitHub Secrets): GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
-GOOGLE_REFRESH_TOKEN. Optional: DAYS (Standard 35), TZ (Europe/Berlin),
+GOOGLE_REFRESH_TOKEN (nur Google-Health-Berechtigungen) und
+GOOGLE_DRIVE_REFRESH_TOKEN (nur drive.file; Google erlaubt beide nicht in
+einer Anmeldung). Optional: DAYS (Standard 35), TZ (Europe/Berlin),
 DRY_RUN=1 (nur ausgeben, nichts hochladen).
 """
 import datetime as dt
@@ -33,11 +35,11 @@ def http(method, url, token=None, data=None, headers=None):
         raise RuntimeError(f"{method} {url.split('?')[0]} -> {e.code}: {msg}") from None
 
 
-def access_token():
+def access_token(var="GOOGLE_REFRESH_TOKEN"):
     data = urllib.parse.urlencode({
         "client_id": os.environ["GOOGLE_CLIENT_ID"],
         "client_secret": os.environ["GOOGLE_CLIENT_SECRET"],
-        "refresh_token": os.environ["GOOGLE_REFRESH_TOKEN"],
+        "refresh_token": os.environ[var],
         "grant_type": "refresh_token",
     }).encode()
     r = http("POST", "https://oauth2.googleapis.com/token", data=data,
@@ -240,7 +242,9 @@ def main():
     if os.environ.get("DRY_RUN"):
         print(json.dumps(payload, ensure_ascii=False, indent=1)[:3000])
         return
-    fid = drive_upload(token, payload)
+    if not os.environ.get("GOOGLE_DRIVE_REFRESH_TOKEN"):
+        sys.exit("Secret GOOGLE_DRIVE_REFRESH_TOKEN fehlt: zweite Anmeldung nur mit drive.file anlegen.")
+    fid = drive_upload(access_token("GOOGLE_DRIVE_REFRESH_TOKEN"), payload)
     print("Drive-Datei aktualisiert:", fid)
     if errors and not filled:
         sys.exit(1)
