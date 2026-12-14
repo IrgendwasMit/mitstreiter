@@ -127,8 +127,9 @@ svg.chart{width:100%;height:140px;display:block}
   <div class="card hero"><div class="rings" id="rings"></div></div>
   <div id="gates"></div>
   <div class="card" id="ciCard">
-    <div class="row"><div style="flex:1"><h3>Morgen-Check-in</h3><span class="mut small" id="ciState"></span></div><button class="pri" id="ciBtn">Eintragen</button></div>
+    <div class="row"><div style="flex:1"><h3>Morgen-Check-in</h3><span class="mut small" id="ciState"></span></div><button id="syncBtn" title="Google Health neu laden" aria-label="Google Health neu laden" class="hide">↻</button><button class="pri" id="ciBtn">Eintragen</button></div>
     <div id="ciSum" class="mut small" style="margin-top:6px"></div>
+    <div id="syncInfo" class="mut small" style="margin-top:4px"></div>
   </div>
   <div class="card">
     <div class="row" style="margin-bottom:4px"><h3 id="sessTitle" style="flex:1">Plan heute</h3><span class="pill" id="sessPhase"></span></div>
@@ -198,7 +199,7 @@ svg.chart{width:100%;height:140px;display:block}
   <div class="card">
     <div class="grid2">
       <label>Geschlecht<select id="p_sex"><option value="">–</option><option value="m">männlich</option><option value="w">weiblich</option></select></label>
-      <label>Alter<input id="p_age" type="number" inputmode="numeric"></label>
+      <label>Geburtsdatum<input id="p_dob" type="date"></label>
       <label>Größe (cm)<input id="p_h" type="number" inputmode="numeric"></label>
       <label>Zielgewicht (kg)<input id="p_tw" type="number" inputmode="decimal" step="0.1"></label>
       <label>Startgewicht (kg)<input id="p_sw" type="number" inputmode="decimal" step="0.1"></label>
@@ -226,8 +227,11 @@ svg.chart{width:100%;height:140px;display:block}
 <div class="sheet" id="sheet"><div>
   <div class="row"><h3>Check-in <span id="ciDate" class="mut small"></span></h3><button id="ciClose" style="margin-left:auto;min-width:44px;padding:0" aria-label="Schließen">✕</button></div>
   <p class="mut small">Werte aus der Google-Health-App abtippen. Leer lassen, was fehlt.</p>
-  <form id="ciF">
-    <p class="grp">Erholung</p><div class="grid2">
+  <form id="ciF" novalidate>
+    <p class="grp">Heute morgen</p><div class="grid2">
+      <label>Achilles morgens (0–10)<input id="c_pain" type="number" inputmode="numeric" min="0" max="10"></label>
+      <label>Google-Tagesform<input id="c_rd" type="number" inputmode="numeric"></label>
+    </div><p class="grp">Erholung <span class="mut small">(kommt automatisch aus Google Health)</span></p><div class="grid2">
       <label>HRV (ms)<input id="c_hrv" type="number" inputmode="decimal"></label>
       <label>Ruhepuls (bpm)<input id="c_rhr" type="number" inputmode="numeric"></label>
       <label>Schlaf Stunden<input id="c_sh" type="number" inputmode="numeric"></label>
@@ -236,9 +240,8 @@ svg.chart{width:100%;height:140px;display:block}
       <label>Atemfrequenz<input id="c_resp" type="number" inputmode="decimal" step="0.1"></label>
     </div><p class="grp">Körper & Sehne</p><div class="grid2">
       <label>Gewicht (kg)<input id="c_w" type="number" inputmode="decimal" step="0.1"></label>
-      <label>Google-Tagesform<input id="c_rd" type="number" inputmode="numeric"></label>
-      <label>Achilles morgens (0–10)<input id="c_pain" type="number" inputmode="numeric" min="0" max="10"></label>
       <label>VO2max (wenn neu)<input id="c_vo2" type="number" inputmode="decimal" step="0.1"></label>
+      <label>5-km-Test (mm:ss)<input id="c_t5" inputmode="numeric" placeholder="z. B. 31:40"></label>
     </div><p class="grp">Ernährung</p><div class="grid2">
       <label>Protein heute (g)<input id="c_pro" type="number" inputmode="numeric"></label>
       <label>Kalorien heute (ca.)<input id="c_kcal" type="number" inputmode="numeric"></label>
@@ -261,7 +264,7 @@ const fmtD=s=>parse(s).toLocaleDateString('de-DE',{weekday:'short',day:'numeric'
 const today=iso(new Date());
 
 /* ---------- state & storage ---------- */
-const DEF={sex:'',age:null,h:null,tw:95,sw:111.7,sn:7.5,start:'2026-12-14',race:'2027-10-10',ach:'Diagnose vorhanden, aktuell leichte Schmerzen 2/10',kb:'12 kg und 16 kg',prefs:''};
+const DEF={sex:'',dob:'',age:null,h:null,tw:95,sw:111.7,sn:7.5,start:'2026-12-14',race:'2027-10-10',ach:'Diagnose vorhanden, aktuell leichte Schmerzen 2/10',kb:'12 kg und 16 kg',prefs:''};
 let P={...DEF},D={},cur=today,chat=[],store=null;
 const LS='mitstreiter.v1';
 const lsGet=()=>{try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return{}}};
@@ -281,6 +284,48 @@ async function initStore(){
     $('#store').textContent='Speicher: privat in deinem Claude-Account, auf allen Geräten'+(moved?` (${moved} Tage übernommen)`:'')+'.';
     render();
   }catch(e){$('#store').textContent='Speicher nicht erreichbar, Daten bleiben auf diesem Gerät.'}
+}
+/* ---------- Google Health über Google Drive ---------- */
+const HFILE='1rGDpk5GipMlGGpL90dCU8g0JF4eZtYLA',HKEYS=['hrv','rhr','resp','spo2','tmp','sleep','w','vo2'];
+let mcp=null,health={msg:''};
+function parseHealth(x,depth=0){
+  if(x==null||depth>6)return null;
+  if(typeof x==='object'){if(Array.isArray(x.days))return x;for(const v of Object.values(x)){const r=parseHealth(v,depth+1);if(r)return r}return null}
+  if(typeof x!=='string')return null;
+  const tries=[x,x.replace(/\\([\[\]_*\\])/g,'$1')];
+  if(/^[A-Za-z0-9+/=\s]+$/.test(x)&&x.length>40)try{tries.push(new TextDecoder().decode(Uint8Array.from(atob(x.replace(/\s/g,'')),c=>c.charCodeAt(0))))}catch(e){}
+  for(const t of tries){try{const j=JSON.parse(t);if(j&&Array.isArray(j.days))return j;const r=typeof j==='object'?parseHealth(j,depth+1):null;if(r)return r}catch(e){}}
+  return null;
+}
+async function importHealth(manual){
+  if(!mcp)return;
+  health.msg='Google Health wird geladen …';if(view()==='heute')$('#syncInfo').textContent=health.msg;
+  let data=null,err='';
+  for(const tool of ['read_file_content','download_file_content']){
+    try{const r=await mcp.callTool('Google Drive',tool,{fileId:HFILE});data=parseHealth(r?.payload)||parseHealth(r);if(data)break}
+    catch(e){err=e?.code||'upstream_error';if(err!=='tool_error'&&err!=='upstream_error'&&err!=='server_unavailable')break}
+  }
+  if(!data){
+    const why={needs_reauth:'Google Drive neu verbinden (claude.ai → Einstellungen → Connectors).',server_not_connected:'Google Drive ist in claude.ai nicht verbunden (Einstellungen → Connectors).',selection_required:'Bitte in claude.ai wählen, welches Google Drive die App nutzen soll.',not_in_manifest:'Zugriff auf Google Drive für diese App nicht erlaubt. ↻ tippen, um erneut zu fragen.',approval_required:'Zugriff auf Google Drive noch nicht bestätigt. ↻ tippen.',blocked_by_policy:'Google Drive ist für Apps nicht verfügbar.',server_unavailable:'Google Drive antwortet gerade nicht. Später ↻ tippen.',tool_error:'Datei mitstreiter-health.json nicht lesbar (Freigabe prüfen).'}[err];
+    health.msg='Google Health nicht geladen: '+(why||'Format nicht erkannt.')+' Bis dahin Werte von Hand eintragen.';render();return}
+  let n=0;
+  for(const h of data.days){
+    if(!h||!h.date)continue;
+    const t={...(D[h.date]||{date:h.date})},a={...(t.auto||{})};let ch=false;
+    for(const k of HKEYS){const v=h[k];if(v==null)continue;if((t[k]==null||t[k]===a[k])&&t[k]!==v){t[k]=v;ch=true}a[k]=v}
+    if(h.workouts&&JSON.stringify(h.workouts)!==JSON.stringify(t.wo)){t.wo=h.workouts;ch=true}
+    t.auto=a;if(ch){await saveDay(t);n++}
+  }
+  const up=data.updated?new Date(data.updated):null;
+  health.msg=`Google Health: Stand ${up?up.toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'unbekannt'}`+(manual||n?` · ${n} Tage aktualisiert`:'')+'.';
+  health.at=Date.now();render();
+}
+async function initHealth(){
+  mcp=await claude.use('mcp').catch(()=>null);
+  if(!mcp){health.msg='';return}
+  $('#syncBtn').classList.remove('hide');$('#syncBtn').onclick=()=>importHealth(true);
+  importHealth(false);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-(health.at||0)>36e5)importHealth(false)});
 }
 async function saveDay(d){D[d.date]=d;lsPut();if(store)try{await store.day(d)}catch(e){}}
 async function saveProf(){lsPut();if(store)try{await store.prof()}catch(e){}}
@@ -500,6 +545,18 @@ function nutrition(){
   const bmr=10*w+6.25*P.h-5*P.age+(P.sex==='m'?5:-161),tdee=bmr*1.45;
   return{w,bmr:Math.round(bmr),tdee:Math.round(tdee),kcal:Math.round(Math.max(P.sex==='m'?1800:1500,tdee-600)/50)*50,pro:Math.round(1.8*P.tw)};
 }
+/* VO2max-Quellen: Fitbit/Check-in (<=60 Tage) und 5-km-Test (<=90 Tage, Daniels-VDOT),
+   sonst Schätzung aus Ruhepuls (Uth 2004, 14-Tage-Median, HFmax nach Nes 2013) */
+function vdot(sec){const t=sec/60,v=5000/t,vo=-4.60+.182258*v+.000104*v*v,pc=.8+.1894393*Math.exp(-.012778*t)+.2989558*Math.exp(-.1932605*t);return vo/pc}
+function vo2Est(date=today){
+  const c=[];const f=lastVal('vo2',date),x=lastVal('t5k',date);
+  if(f&&f.d>=addD(date,-60))c.push({v:+f.v,d:f.d,src:'Fitbit/Eintrag',q:'gut'});
+  if(x&&x.d>=addD(date,-90))c.push({v:vdot(x.v),d:x.d,src:'5-km-Test',q:'gut'});
+  if(c.length)return c.sort((a,b)=>a.d<b.d?1:-1)[0];
+  if(!P.age)return null;
+  const r=hist(addD(date,1),14).map(d=>d.rhr).filter(v=>v!=null).sort((a,b)=>a-b);if(r.length<7)return null;
+  const med=r[r.length>>1];return{v:15.3*(211-.64*P.age)/med,d:date,src:`Schätzung aus Ruhepuls (Median ${med})`,q:'grob'};
+}
 /* FRIEND-Register 2015, 50. Perzentil VO2max (Laufband), Altersmitte 25..75 */
 const NORM={m:[48.0,42.4,37.8,32.6,28.2,24.4],w:[37.6,30.2,26.7,23.4,20.0,17.9]};
 function fitAge(vo2){
@@ -531,9 +588,11 @@ function renderHeute(){
   $('#rings').innerHTML=ring(rv,100,rc,rb,'Recovery',rs)+ring(dc,tot,'var(--acc)',`${dc}/${tot}`,'Plan heute')+ring(a.p==null?null:10-a.p,10,a.lvl?COL[a.lvl]:'var(--dim)',a.p==null?'–':a.p+'/10','Achilles');
   $('#gates').innerHTML=ad.notes.map(([c,t])=>`<div class="note"><span class="dot" style="--c:var(--${c==='ok'?'g':c==='warn'?'y':'r'})"></span><span>${esc(t)}</span></div>`).join('');
   const t=D[cur];
-  $('#ciState').textContent=t?'erledigt':'offen';
-  $('#ciBtn').textContent=t?'Bearbeiten':'Eintragen';
-  $('#ciSum').textContent=t?[t.hrv!=null&&`HRV ${t.hrv} ms`,t.rhr!=null&&`Ruhepuls ${t.rhr}`,t.sleep!=null&&`Schlaf ${Math.floor(t.sleep/60)} h ${t.sleep%60} min`,t.w!=null&&`${t.w} kg`,r.s!=null&&`HRV ${r.pH} · Schlaf ${r.pS} · Puls ${r.pR} Punkte`].filter(Boolean).join(' · '):'Dauert unter einer Minute. Ohne Check-in kann der Plan nicht auf Achilles und Erholung reagieren.';
+  const ok=t&&t.ts;
+  $('#ciState').textContent=ok?'erledigt':'offen';
+  $('#ciBtn').textContent=ok?'Bearbeiten':'Eintragen';
+  $('#ciSum').textContent=t?[t.hrv!=null&&`HRV ${t.hrv} ms`,t.rhr!=null&&`Ruhepuls ${t.rhr}`,t.sleep!=null&&`Schlaf ${Math.floor(t.sleep/60)} h ${t.sleep%60} min`,t.w!=null&&`${t.w} kg`,r.s!=null&&`HRV ${r.pH} · Schlaf ${r.pS} · Puls ${r.pR} Punkte`].filter(Boolean).join(' · ')+(ok?'':' · Noch offen: Achilles-Schmerz (0–10).'):'Dauert unter einer Minute. Ohne Check-in kann der Plan nicht auf Achilles und Erholung reagieren.';
+  $('#syncInfo').textContent=health.msg||'';
   $('#sessTitle').textContent=cur===today?'Plan heute':'Plan '+fmtD(cur);
   $('#sessPhase').textContent=pl.pre?'Vor Planstart':pl.post?'Nach dem Rennen':pl.race?'Renntag':`Woche ${pl.w} · ${PH[pl.ph].n}`;
   $('#sess').innerHTML=ad.items.map(x=>task(x,dn[x.id],true)).join('');
@@ -573,15 +632,14 @@ function line(svg,pts,opt={}){
 }
 const series=(k,f=v=>v,n=60)=>Object.keys(D).sort().filter(d=>d>=addD(today,-n)&&D[d][k]!=null).map(d=>({d,v:f(D[d][k])}));
 function renderKoerper(){
-  const v=lastVal('vo2'),fa=v?fitAge(v.v):null,box=$('#ageBox');
-  if(!P.sex||!P.age)box.innerHTML='<p>Für dein Fitness-Age fehlen Alter und Geschlecht im Profil (Coach-Tab).</p>';
-  else if(!v)box.innerHTML='<p>Trag im Check-in deine VO2max ein (Google Health: Cardio-Fitness).</p>';
+  const v=vo2Est(),fa=v?fitAge(v.v):null,box=$('#ageBox');
+  if(!P.sex||!P.age)box.innerHTML='<p>Für dein Fitness-Age fehlen Geburtsdatum und Geschlecht im Profil (Coach-Tab).</p>';
+  else if(!v)box.innerHTML='<p>Noch keine Grundlage: VO2max oder 5-km-Testzeit im Check-in eintragen, oder 7 Tage Ruhepuls sammeln.</p>';
   else{
     const diff=fa-P.age,col=diff<=0?'var(--g)':diff<5?'var(--y)':'var(--acc)';
-    const vs=series('vo2',x=>x,400),first=vs[0];const fa0=first&&first.d!==v.d?fitAge(first.v):null;
     box.innerHTML=`<svg viewBox="0 0 200 200"><defs><radialGradient id="gl"><stop offset="0" style="stop-color:${diff<=0?'var(--g)':'var(--acc)'};stop-opacity:.3"/><stop offset="1" stop-color="transparent" stop-opacity="0"/></radialGradient></defs><circle cx="100" cy="100" r="96" fill="url(#gl)"/>${[...Array(60)].map((_,i)=>{const a=i/60*2*Math.PI,r1=i%5?80:74;return`<line x1="${100+r1*Math.sin(a)}" y1="${100-r1*Math.cos(a)}" x2="${100+86*Math.sin(a)}" y2="${100-86*Math.cos(a)}" stroke="${i/60<=Math.min(fa,60)/60?col:'var(--track)'}" stroke-width="2"/>`}).join('')}<text x="100" y="104" text-anchor="middle" fill="currentColor" font-family="League Spartan,sans-serif" font-weight="600" font-size="44" letter-spacing="-1">${fa.toFixed(1).replace('.',',')}</text><text x="100" y="128" text-anchor="middle" fill="var(--mut)" font-size="12">FITNESS-AGE</text></svg>
     <p style="font-size:18px;font-weight:600;color:${col}">${Math.abs(diff).toFixed(1).replace('.',',')} Jahre ${diff<=0?'jünger':'älter'} als dein Alter</p>
-    <p class="mut small">VO2max ${esc(v.v)} vom ${esc(fmtD(v.d))}${fa0!=null?` · Start: ${fa0.toFixed(1).replace('.',',')}`:''}. Berechnung: Alter, in dem deine VO2max dem Median entspricht (FRIEND-Register 2015, ca.-Werte). Uhren-Schätzungen liegen oft über Laborwerten.</p>`;
+    <p class="mut small">VO2max ${v.v.toFixed(1).replace('.',',')} · Quelle: ${esc(v.src)}${v.src.startsWith('Schätzung')?'':` vom ${esc(fmtD(v.d).replace(/\.$/,''))}`}. ${v.q==='grob'?'<b>Grobe Schätzung (±5 VO2max, etwa ±10 Jahre):</b> ein erhöhter Ruhepuls durch Stress, Infekt oder wenig Schlaf lässt dich hier älter wirken. Ein 5-km-Test ist genauer.':'Berechnung: Alter, in dem deine VO2max dem Median entspricht (FRIEND-Register 2015).'}</p>`;
   }
   const ws=series('w',x=>x,120),aw=ws.map(q=>({d:q.d,v:avgW(q.d)}));
   line($('#wChart'),ws,{ref:P.tw,avg:aw});
@@ -597,33 +655,35 @@ function renderEssen(){
   $('#nInfo').textContent=n.miss?'Für das Kalorienziel fehlen Alter, Größe und Geschlecht im Profil. Protein: 1,8 g pro kg Zielgewicht.':`Grundumsatz ca. ${n.bmr} kcal, Verbrauch mit Training ca. ${n.tdee} kcal, Defizit ca. 600 kcal → etwa 0,5–0,7 kg pro Woche. Protein 1,8 g pro kg Zielgewicht schützt die Muskeln im Defizit.`;
   $('#prefs').value=P.prefs||'';
 }
-function renderProfil(){for(const k of ['sex','age','h','tw','sw','sn','start','race','ach','kb'])$('#p_'+k).value=P[k]??''}
-function render(){renderHeute();const v=view();if(v==='plan')renderPlan();if(v==='koerper')renderKoerper();if(v==='essen')renderEssen();if(v==='coach')renderProfil()}
+function renderProfil(){for(const k of ['sex','dob','h','tw','sw','sn','start','race','ach','kb'])$('#p_'+k).value=P[k]??''}
+function syncAge(){if(!P.dob)return;const b=parse(P.dob),t=parse(today);let a=t.getFullYear()-b.getFullYear();if(t.getMonth()<b.getMonth()||(t.getMonth()===b.getMonth()&&t.getDate()<b.getDate()))a--;P.age=a}
+function render(){syncAge();renderHeute();const v=view();if(v==='plan')renderPlan();if(v==='koerper')renderKoerper();if(v==='essen')renderEssen();if(v==='coach')renderProfil()}
 const VIEWS=['heute','plan','koerper','essen','coach'];
 const view=()=>{const h=location.hash.slice(1);return VIEWS.includes(h)?h:'heute'};
 function show(){const v=view();VIEWS.forEach(x=>$('#v-'+x).classList.toggle('hide',x!==v));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));render();scrollTo(0,0)}
 
 /* ---------- check-in ---------- */
 const F=[['hrv','c_hrv'],['rhr','c_rhr'],['tmp','c_tmp'],['resp','c_resp'],['w','c_w'],['rd','c_rd'],['pain','c_pain'],['vo2','c_vo2'],['pro','c_pro'],['kcal','c_kcal']];
-function openCI(){const t=D[cur]||{};F.forEach(([k,id])=>$('#'+id).value=t[k]??'');$('#c_sh').value=t.sleep!=null?Math.floor(t.sleep/60):'';$('#c_sm').value=t.sleep!=null?t.sleep%60:'';$('#c_note').value=t.note||'';$('#ciDate').textContent=fmtD(cur);$('#sheet').classList.add('open');$('#c_hrv').focus()}
+function openCI(){const t=D[cur]||{};F.forEach(([k,id])=>$('#'+id).value=t[k]??'');$('#c_sh').value=t.sleep!=null?Math.floor(t.sleep/60):'';$('#c_sm').value=t.sleep!=null?t.sleep%60:'';$('#c_note').value=t.note||'';$('#c_t5').value=t.t5k?`${Math.floor(t.t5k/60)}:${String(t.t5k%60).padStart(2,'0')}`:'';$('#ciDate').textContent=fmtD(cur);$('#sheet').classList.add('open');$('#c_pain').focus()}
 $('#ciBtn').onclick=openCI;$('#ciClose').onclick=()=>$('#sheet').classList.remove('open');
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')$('#sheet').classList.remove('open')};
 $('#ciF').onsubmit=async e=>{e.preventDefault();const t={...(D[cur]||{}),date:cur};F.forEach(([k,id])=>t[k]=num($('#'+id).value));
   const sh=num($('#c_sh').value),sm=num($('#c_sm').value);t.sleep=sh==null&&sm==null?null:(sh||0)*60+(sm||0);t.note=$('#c_note').value.trim();t.ts=Date.now();
+  {const m=$('#c_t5').value.trim().match(/^(\d{1,3})(?:[:.,](\d{1,2}))?$/);t.t5k=m?(+m[1])*60+(+(m[2]||0)):null}
   if(t.pain!=null)t.pain=clamp(Math.round(t.pain),0,10);
   $('#sheet').classList.remove('open');await saveDay(t);render()};
 $('#sess').onchange=async e=>{const id=e.target.dataset.id;if(!id)return;const t={...(D[cur]||{date:cur})};t.done={...(t.done||{}),[id]:e.target.checked};await saveDay(t);render()};
 $('#prev').onclick=()=>{cur=addD(cur,-1);render()};$('#next').onclick=()=>{if(cur<today){cur=addD(cur,1);render()}};
 $('#wPrev').onclick=()=>{wSel--;wDaySel=null;renderPlan()};$('#wNext').onclick=()=>{wSel++;wDaySel=null;renderPlan()};
 $('#week').onclick=e=>{const b=e.target.closest('button');if(b){wDaySel=b.dataset.d;renderPlan()}};
-$('#pSave').onclick=async()=>{for(const k of ['sex','start','race','ach','kb'])P[k]=$('#p_'+k).value.trim();for(const k of ['age','h','tw','sw','sn'])P[k]=num($('#p_'+k).value)??DEF[k];await saveProf();$('#pMsg').textContent='Gespeichert.';render()};
+$('#pSave').onclick=async()=>{for(const k of ['sex','dob','start','race','ach','kb'])P[k]=$('#p_'+k).value.trim();for(const k of ['h','tw','sw','sn'])P[k]=num($('#p_'+k).value)??DEF[k];await saveProf();$('#pMsg').textContent='Gespeichert.';render()};
 $('#prefs').onchange=async()=>{P.prefs=$('#prefs').value.trim();await saveProf()};
 
 /* ---------- Claude ---------- */
 function context(){
-  const days=[];for(let i=13;i>=0;i--){const d=addD(today,-i),t=D[d];if(t)days.push({datum:d,hrv:t.hrv,ruhepuls:t.rhr,schlaf_min:t.sleep,hauttemp:t.tmp,atem:t.resp,gewicht:t.w,google_tagesform:t.rd,achilles:t.pain,protein:t.pro,kcal:t.kcal,notiz:t.note,erledigt:Object.keys(t.done||{}).filter(k=>t.done[k])})}
+  const days=[];for(let i=13;i>=0;i--){const d=addD(today,-i),t=D[d];if(t)days.push({datum:d,hrv:t.hrv,ruhepuls:t.rhr,schlaf_min:t.sleep,hauttemp:t.tmp,atem:t.resp,gewicht:t.w,google_tagesform:t.rd,achilles:t.pain,spo2:t.spo2,workouts:(t.wo||[]).map(w=>`${w.name} ${w.min} min${w.hr?' Ø'+w.hr:''}`),protein:t.pro,kcal:t.kcal,notiz:t.note,erledigt:Object.keys(t.done||{}).filter(k=>t.done[k])})}
   const pl=dayPlan(today),ad=adjust(today,pl),r=recovery(today),n=nutrition();
-  return JSON.stringify({heute:today,profil:{alter:P.age,geschlecht:P.sex,groesse:P.h,startgewicht:P.sw,zielgewicht:P.tw,achilles:P.ach,kettlebells:P.kb,rennen:P.race,ziel:'Halbmarathon gesund finishen, Stretch unter 2:00 h',essen_vorlieben:P.prefs,info:'kann 5 km am Stück laufen, schwitzt schnell, trainiert seit einer Pause wieder'},woche:pl.w,phase:pl.ph!=null?PH[pl.ph].n:null,recovery:r,achilles_heute:achilles(today),plan_heute:ad.items.map(x=>x.t),warnungen:ad.notes.map(x=>x[1]),ernaehrung:n,letzte_14_tage:days});
+  return JSON.stringify({heute:today,profil:{alter:P.age,geschlecht:P.sex,groesse:P.h,startgewicht:P.sw,zielgewicht:P.tw,achilles:P.ach,kettlebells:P.kb,rennen:P.race,ziel:'Halbmarathon gesund finishen, Stretch unter 2:00 h',essen_vorlieben:P.prefs,info:'kann 5 km am Stück laufen, schwitzt schnell, trainiert seit einer Pause wieder'},woche:pl.w,phase:pl.ph!=null?PH[pl.ph].n:null,recovery:r,achilles_heute:achilles(today),plan_heute:ad.items.map(x=>x.t),warnungen:ad.notes.map(x=>x[1]),ernaehrung:n,vo2max_schaetzung:(()=>{const v=vo2Est();return v&&{wert:+v.v.toFixed(1),quelle:v.src,fitness_age:P.sex?+fitAge(v.v).toFixed(1):null}})(),letzte_14_tage:days});
 }
 const SYS=`Du bist "Mitstreiter", ein direkter, motivierender Ausdauer- und Kraftcoach. Sprache: Deutsch, du-Form, knapp, konkret, keine Floskeln. Du pushst, wenn die Daten es erlauben, und bremst klar, wenn Achilles-Schmerz ≥3/10, Recovery rot oder Infekt-Signale vorliegen; diese Regeln der App sind verbindlich und du hebelst sie nie aus. Du stellst keine Diagnosen; bei anhaltendem Schmerz, Brustschmerz, Schwindel oder ungewöhnlicher Atemnot verweist du an Arzt bzw. Physio. Beziehe dich auf die konkreten Zahlen. Wenn Daten fehlen, sag welche.`;
 let sample=null;
@@ -650,7 +710,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelect
 window.addEventListener('hashchange',show);
 const ro=new ResizeObserver(()=>{if(view()==='koerper')renderKoerper()});ro.observe($('#wChart'));
 show();
-(async()=>{if(!window.claude?.use)return;sample=await claude.use('sample').catch(()=>null);if(!sample){$('#briefBtn').classList.add('hide');$('#recBtn').disabled=true;$('#weekBtn').disabled=true}initStore()})();
+(async()=>{if(!window.claude?.use)return;sample=await claude.use('sample').catch(()=>null);if(!sample){$('#briefBtn').classList.add('hide');$('#recBtn').disabled=true;$('#weekBtn').disabled=true}await initStore();initHealth()})();
 }
 </script>
 </body>
