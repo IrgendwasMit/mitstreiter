@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sternenschau</title>
+<meta name="claude:search" content="Sternenschau ist eine deutschsprachige Astrologie-App: Geburtshoroskop mit Radix-Rad, aktuelle Phasen aus Transiten mit Zeitleiste, Partnervergleich (Synastrie) und ein Gespräch mit Claude per Text oder Sprache. Dunkles Nachtblau mit Koralle und Mint, Rechnung mit echter Ephemeride.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d1f2a;--bg2:#13303d;--line:#24485a;--ink:#eaf0ee;--mute:#9db3b8;--mint:#9fd8cf;--coral:#ff7a6b;--gold:#f2d48a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3{font-family:"Instrument Serif",Georgia,serif;font-weight:400;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(36px,7vw,52px)}h2{font-size:clamp(28px,5vw,38px)}h3{font-size:22px}
+p{margin:.3em 0 .8em;max-width:68ch}
+a{color:var(--mint)}
+main{max-width:1240px;margin:0 auto;padding:20px 16px}
+section[data-v]{display:none}section[data-v].on{display:block}
+.g{font-family:"Segoe UI Symbol","Noto Sans Symbols","Apple Symbols",serif}
+.mute{color:var(--mute)}.small{font-size:13px}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+#wheel{width:100%;aspect-ratio:1;display:block}
+.big3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.big3 div{border-top:2px solid var(--coral);padding-top:8px}
+.big3 b{display:block;font-family:"Instrument Serif",serif;font-size:clamp(19px,5vw,26px);font-weight:400;hyphens:auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px;margin:16px 0 28px}
+.card{background:var(--bg2);border-radius:14px;padding:16px 18px}
+.card h3{display:flex;gap:10px;align-items:baseline}
+.card .tag{font:500 13px Inter,sans-serif;color:var(--mint)}
+.band{background:var(--bg2);margin:24px -16px;padding:22px 16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,.btn{font:500 16px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button.pri{background:var(--coral);border-color:var(--coral);color:#1a0d0a}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+input,select,textarea{font:16px Inter,sans-serif;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+label{display:block;font-size:13px;color:var(--mute)}
+label input,label select{margin-top:4px}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:12px;margin:12px 0}
+.phase{background:var(--bg2);border-radius:14px;padding:16px 18px;margin-bottom:12px}
+.phase .bar{height:8px;background:var(--bg);border-radius:4px;position:relative;margin:10px 0 4px}
+.phase .bar i{position:absolute;top:0;bottom:0;border-radius:4px;background:var(--mint)}
+.phase .bar i.hard{background:var(--coral)}
+.phase .bar s{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--gold)}
+.phase .bar u{position:absolute;top:-3px;width:6px;height:14px;margin-left:-3px;border-radius:3px;background:var(--ink);text-decoration:none}
+.dates{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.today{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.meter{display:grid;grid-template-columns:8em minmax(0,1fr) 3em;gap:10px;align-items:center;margin:6px 0}
+.meter div{height:10px;background:var(--bg);border-radius:5px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--mint)}
+.meter.hard i{background:var(--coral)}
+.people{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.people button.on{background:var(--mint);color:#0d1f2a;border-color:var(--mint)}
+#log{display:flex;flex-direction:column;gap:10px;margin:12px 0;min-height:30vh}
+.msg{max-width:min(680px,92%);padding:12px 16px;border-radius:16px;white-space:pre-wrap}
+.msg.u{align-self:flex-end;background:var(--coral);color:#1a0d0a;border-bottom-right-radius:4px}
+.msg.a{align-self:flex-start;background:var(--bg2);border-bottom-left-radius:4px}
+.ask{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;position:sticky;bottom:84px;background:var(--bg);padding:8px 0}
+.ask textarea{min-height:48px;max-height:160px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{font-size:14px;min-height:38px}
+.mic.live{background:var(--coral);color:#1a0d0a;border-color:var(--coral)}
+nav{position:fixed;left:0;right:0;bottom:0;background:#0a1820;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));z-index:5;padding-bottom:env(safe-area-inset-bottom)}
+nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:64px;color:var(--mute);text-decoration:none;font-size:13px}
+nav a b{font:400 22px "Instrument Serif",serif}
+nav a.on{color:var(--coral)}
+.note{border-left:3px solid var(--gold);padding:4px 12px;color:var(--mute);font-size:14px}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);font-size:15px}th{color:var(--mute);font-weight:500}
+.scroll{overflow-x:auto}
+.hide{display:none!important}
+@media(prefers-reduced-motion:no-preference){.msg{animation:in .25s ease}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<main>
+<section data-v="setup">
+  <h1>Sternenschau</h1>
+  <p>Trag deine Geburtsdaten ein. Die Positionen werden mit einer astronomischen Ephemeride berechnet, die Häuser nach Placidus.</p>
+  <form id="setupForm" class="form">
+    <label>Name<input id="s_name" required></label>
+    <label>Geburtsdatum<input id="s_date" type="date" required></label>
+    <label>Uhrzeit (Ortszeit)<input id="s_time" type="time"></label>
+    <label>Geburtsort<input id="s_place" placeholder="z. B. Leipzig"></label>
+    <label>Breite (°N)<input id="s_lat" type="number" step="0.01"></label>
+    <label>Länge (°O)<input id="s_lon" type="number" step="0.01"></label>
+    <label>Zeitzone<input id="s_tz" value="Europe/Berlin"></label>
+    <div class="row" style="align-self:end"><button type="button" id="s_geo">Ort suchen</button><button class="pri">Speichern</button></div>
+  </form>
+  <p class="small mute">Ohne Uhrzeit fehlen Aszendent und Häuser. „Ort suchen“ fragt Claude nach Koordinaten und Zeitzone; prüf sie kurz.</p>
+</section>
+
+<section data-v="du">
+  <div class="hero">
+    <svg id="wheel" role="img" aria-label="Geburtshoroskop als Rad"></svg>
+    <div>
+      <p class="mute" id="who"></p>
+      <h1 id="headline">Dein Muster</h1>
+      <div class="big3" id="big3"></div>
+      <p id="summary"></p>
+      <p class="note" id="timeNote"></p>
+    </div>
+  </div>
+  <h2 style="margin-top:28px">Was in dir wirkt</h2>
+  <div class="cards" id="planetCards"></div>
+  <div class="band"><h2>Muster</h2><div id="patterns"></div></div>
+  <h2>Positionen</h2>
+  <div class="scroll"><table id="posTable"></table></div>
+  <p class="small mute" style="margin-top:12px">Tropischer Tierkreis, Placidus. Mondknoten als Näherung (±0,2°). Chiron wird nicht berechnet. Deutungen sind ein Rahmen zum Nachdenken, keine belegten Vorhersagen.</p>
+  <p><button id="editMe">Geburtsdaten ändern</button></p>
+</section>
+
+<section data-v="phasen">
+  <h1 id="phHead">Deine Phasen</h1>
+  <div class="row" style="margin-bottom:16px">
+    <label style="width:auto">Datum<input id="phDate" type="date"></label>
+    <button id="phToday" style="align-self:end">Heute</button>
+  </div>
+  <h2>Heute</h2>
+  <div class="today" id="todayBox"></div>
+  <h2 style="margin-top:28px">Laufende und kommende Phasen</h2>
+  <p class="mute">Langsame Planeten über deine Geburtspositionen. Balken: Wirkfenster. Gelb: heute. Weiß: exakt.</p>
+  <div id="phaseList"></div>
+</section>
+
+<section data-v="verbindungen">
+  <h1>Verbindungen</h1>
+  <p>Vergleiche dein Horoskop mit dem eines anderen Menschen. Gespeichert wird nur für dich.</p>
+  <div class="people" id="people"></div>
+  <details id="addBox"><summary class="btn" style="display:inline-flex;align-items:center">Person hinzufügen</summary>
+    <form id="pForm" class="form">
+      <label>Name<input id="p_name" required></label>
+      <label>Beziehung<select id="p_rel"><option>Partnerschaft</option><option>Freundschaft</option><option>Familie</option><option>Arbeit</option></select></label>
+      <label>Geburtsdatum<input id="p_date" type="date" required></label>
+      <label>Uhrzeit<input id="p_time" type="time"></label>
+      <label>Geburtsort<input id="p_place"></label>
+      <label>Breite (°N)<input id="p_lat" type="number" step="0.01"></label>
+      <label>Länge (°O)<input id="p_lon" type="number" step="0.01"></label>
+      <label>Zeitzone<input id="p_tz" value="Europe/Berlin"></label>
+      <div class="row" style="align-self:end"><button type="button" id="p_geo">Ort suchen</button><button class="pri">Hinzufügen</button></div>
+    </form>
+  </details>
+  <div id="synBox"></div>
+</section>
+
+<section data-v="gespraech">
+  <h1>Gespräch</h1>
+  <p class="mute">Claude kennt dein Horoskop, deine aktuellen Phasen und deine Verbindungen. Frag per Text oder Mikrofon; Antworten können vorgelesen werden.</p>
+  <div class="chips" id="chips"></div>
+  <div id="log"></div>
+  <div class="ask">
+    <textarea id="q" placeholder="Frag etwas …" rows="1"></textarea>
+    <button id="mic" class="mic hide" aria-label="Sprechen">Sprechen</button>
+    <button id="send" class="pri">Senden</button>
+  </div>
+  <div class="row"><label style="width:auto;display:flex;gap:8px;align-items:center;font-size:15px"><input type="checkbox" id="speakOn" style="width:22px;min-height:22px"> Antworten vorlesen</label><button id="stopTalk" class="hide">Vorlesen stoppen</button><button id="clearChat">Gespräch leeren</button></div>
+  <p class="small mute" id="chatNote"></p>
+</section>
+</main>
+
+<nav>
+  <a href="#du" data-n="du"><b class="g">☉&#xFE0E;</b>Du</a>
+  <a href="#phasen" data-n="phasen"><b class="g">♄&#xFE0E;</b>Phasen</a>
+  <a href="#verbindungen" data-n="verbindungen"><b class="g">♀&#xFE0E;</b>Verbindungen</a>
+  <a href="#gespraech" data-n="gespraech"><b>„“</b>Gespräch</a>
+</nav>
+
+<script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
+<script src="astro.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const VS='\uFE0E',gl=s=>`<span class="g">${s}${VS}</span>`;
+const {SIGNS,GLYPH}=Astro;
+
+/* ---------- Deutungsbausteine ---------- */
+const PRIN={Sun:['Identität','wer du bist, wenn niemand etwas erwartet'],Moon:['Gefühl und Sicherheit','was dich beruhigt und was dich verunsichert'],Mercury:['Denken und Sprache','wie du Dinge verstehst und erklärst'],Venus:['Werte und Liebe','was du schätzt und wie du dich verbindest'],Mars:['Antrieb','wie du kämpfst, willst und handelst'],Jupiter:['Wachstum','wo du dich ausdehnst und Vertrauen hast'],Saturn:['Struktur','wo du Verantwortung trägst und dich prüfst'],Uranus:['Befreiung','wo du ausbrichst und erneuerst'],Neptune:['Vision und Auflösung','wo du träumst und Grenzen verschwimmen'],Pluto:['Wandlung','wo es um Macht, Tiefe und Neuanfang geht'],Node:['Entwicklungsrichtung','wohin du wachsen sollst'],Asc:['Auftreten','wie du wirkst und in Situationen hineingehst'],MC:['Berufung','wofür du gesehen werden willst']};
+const SIGN=['direkt, mutig, ungeduldig; startet schnell','beständig, sinnlich, hartnäckig; braucht Sicherheit','neugierig, wortgewandt, wechselhaft; lebt vom Austausch','fürsorglich, empfindsam, schützend; denkt in Zugehörigkeit','herzlich, stolz, sichtbar; will gestalten','genau, nützlich, kritisch; ordnet','ausgleichend, ästhetisch, abwägend; denkt im Wir','intensiv, tief, kontrolliert; geht auf den Grund','weit, optimistisch, unverblümt; sucht Sinn','strukturiert, ehrgeizig, nüchtern; denkt langfristig','unabhängig, ideenreich, eigenwillig; denkt in Gemeinschaft','einfühlsam, durchlässig, fantasievoll; spürt mehr als es sagt'];
+const ELEM=['Feuer','Erde','Luft','Wasser'],MODE=['Kardinal','Fix','Veränderlich'];
+const HOUSE=['','Persönlichkeit und Auftreten','Geld, Besitz und Selbstwert','Kommunikation und nahes Umfeld','Zuhause, Familie und Wurzeln','Kreativität, Romantik und Spiel','Arbeit, Alltag und Körper','Partnerschaft','Wandlung, Nähe und geteilte Ressourcen','Weltbild, Lernen und Weite','Beruf und Ruf','Freunde und Zukunftsbilder','Rückzug und Unbewusstes'];
+const TR={Jupiter:['Öffnung','Türen gehen auf, oft mehr als du gleichzeitig nutzen kannst. Gefahr: Übermaß.'],Saturn:['Prüfung','Was trägt, wird fester; was nicht trägt, wird schwer. Fordert Verbindlichkeit.'],Uranus:['Umbruch','Plötzliche Wendungen und der Drang nach Freiheit. Festhalten kostet Kraft.'],Neptune:['Auflösung','Klarheit nimmt ab, Sehnsucht und Intuition zu. Gut für Vision, schlecht für Verträge.'],Pluto:['Tiefenwandel','Langsamer, gründlicher Umbau. Was nicht mehr passt, verliert seine Macht.'],Mars:['Antrieb','Energie und Reizbarkeit steigen für ein paar Tage oder Wochen.'],Sun:['Fokus','Das Thema steht für ein paar Tage im Licht.'],Mercury:['Gespräch','Gedanken, Nachrichten und Entscheidungen kreisen um das Thema.'],Venus:['Nähe','Beziehungen, Genuss und Werte werden leichter.']};
+const POSS=k=>['Sun','Venus'].includes(k)?'deiner':'deinem',GEN=n=>/[sxzß]$/i.test(n)?n+'’':n+'s';
+const ASP={Konjunktion:['in Konjunktion mit','Verschmelzung: neuer Zyklus, hohe Intensität',0],Sextil:['im Sextil zu','Gelegenheit, die genutzt werden will',1],Quadrat:['im Quadrat zu','Spannung, die zum Handeln zwingt',-1],Trigon:['im Trigon zu','Rückenwind, leicht zu übersehen',1],Opposition:['in Opposition zu','Spiegel: Andere zeigen dir das Thema',-1]};
+
+/* ---------- Zustand ---------- */
+let ME=null,CH=null,PEOPLE=[],SEL=null,db=null,uid=null,sample=null,dict=null,tts=null,history=[];
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem('stsch_'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('stsch_'+k,JSON.stringify(v))}catch{}}};
+const store={
+  async saveMe(m){LS.set('me',m);if(db&&uid)await db.doc(`data/users/${uid}/profile/me`).set(m).catch(()=>{})},
+  async savePerson(p){LS.set('people',PEOPLE);if(db&&uid)await db.doc(`data/users/${uid}/people/${p.id}`).set(p).catch(()=>{})},
+  async delPerson(id){LS.set('people',PEOPLE);if(db&&uid)await db.doc(`data/users/${uid}/people/${id}`).delete().catch(()=>{})}
+};
+
+/* ---------- Hilfen ---------- */
+const P=k=>CH.points.find(p=>p.key===k);
+const fmtD=d=>d.toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric'});
+const localISO=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const pl=(p,h=true)=>`${p.name} in ${p.signName} ${p.deg}${h&&p.house?`, ${p.house}. Haus`:''}`;
+
+/* ---------- Rad ---------- */
+function drawWheel(){
+  const svg=$('#wheel'),W=svg.clientWidth||400,c=W/2,r1=c-4,r2=r1-W*.085,r3=r2-W*.16,r4=W*.16;
+  const asc=CH.houses?CH.houses.asc:0;
+  const ang=l=>(180+(Astro.nrm(l-asc)))*Math.PI/180,pt=(l,r)=>[c+r*Math.cos(ang(l)),c-r*Math.sin(ang(l))];
+  let s=`<circle cx="${c}" cy="${c}" r="${r1}" fill="#13303d" stroke="#24485a"/><circle cx="${c}" cy="${c}" r="${r2}" fill="#0d1f2a" stroke="#24485a"/><circle cx="${c}" cy="${c}" r="${r4}" fill="#13303d" stroke="#24485a"/>`;
+  for(let i=0;i<12;i++){const [x1,y1]=pt(i*30,r1),[x2,y2]=pt(i*30,r2),[tx,ty]=pt(i*30+15,(r1+r2)/2);
+    s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#24485a"/><text x="${tx}" y="${ty}" fill="${i%4===0?'#ff7a6b':i%4===1?'#f2d48a':i%4===2?'#eaf0ee':'#9fd8cf'}" font-size="${W*.04}" text-anchor="middle" dominant-baseline="central" class="g">${GLYPH[i]}${VS}</text>`}
+  if(CH.houses)CH.houses.cusps.forEach((cu,i)=>{const [x1,y1]=pt(cu,r2),[x2,y2]=pt(cu,r4),[tx,ty]=pt(cu+ (Astro.nrm(CH.houses.cusps[(i+1)%12]-cu))/2,r4+W*.03);
+    const ax=i%3===0;s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${ax?'#9fd8cf':'#24485a'}" stroke-width="${ax?1.6:1}"/><text x="${tx}" y="${ty}" fill="#9db3b8" font-size="${W*.026}" text-anchor="middle" dominant-baseline="central">${i+1}</text>`});
+  const pls=CH.points.filter(p=>!['Asc','MC'].includes(p.key)).map(p=>({...p})).sort((a,b)=>a.lon-b.lon);
+  const minGap=8;for(let k=0;k<3;k++)for(let i=1;i<pls.length;i++){pls[i].d=pls[i].d??pls[i].lon;const prev=pls[i-1].d??pls[i-1].lon;if(Astro.nrm(pls[i].d-prev)<minGap)pls[i].d=prev+minGap}
+  const inner=CH.points.filter(p=>p.key!=='Node'&&p.key!=='Asc'&&p.key!=='MC');
+  for(let i=0;i<inner.length;i++)for(let j=i+1;j<inner.length;j++){const a=Astro.aspect(inner[i].lon,inner[j].lon,['Sun','Moon'].some(k=>k===inner[i].key||k===inner[j].key)?6:4);if(!a||a.ang===0)continue;
+    const [x1,y1]=pt(inner[i].lon,r4),[x2,y2]=pt(inner[j].lon,r4);s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${ASP[a.name][2]<0?'#ff7a6b':'#9fd8cf'}" stroke-opacity="${.9-a.orb/8}" stroke-width="1.2"/>`}
+  for(const p of pls){const d=p.d??p.lon,[x,y]=pt(d,r2-W*.055),[lx,ly]=pt(p.lon,r2),[lx2,ly2]=pt(p.lon,r2-W*.02);
+    s+=`<line x1="${lx}" y1="${ly}" x2="${lx2}" y2="${ly2}" stroke="#eaf0ee"/><text x="${x}" y="${y}" fill="${p.key==='Sun'||p.key==='Moon'?'#f2d48a':'#eaf0ee'}" font-size="${W*.05}" text-anchor="middle" dominant-baseline="central" class="g">${p.glyph}${VS}</text>`}
+  svg.setAttribute('viewBox',`0 0 ${W} ${W}`);svg.innerHTML=s;
+}
+const roW=new ResizeObserver(()=>CH&&drawWheel());
+
+/* ---------- Profil ---------- */
+function renderDu(){
+  const S=P('Sun'),M=P('Moon'),A=P('Asc');
+  $('#who').textContent=`${ME.name} · ${new Date(ME.date+'T12:00').toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'})}${ME.time?' · '+ME.time+' Uhr':''}${ME.place?' · '+ME.place:''}`;
+  const b3=[['Sonne',S],['Mond',M],['Aszendent',A]];
+  $('#big3').innerHTML=b3.map(([n,p])=>`<div><span class="mute small">${n}</span><b>${p?esc(p.signName):'unbekannt'}</b><span class="small mute">${p?p.deg+(p.house&&n!=='Aszendent'?' · '+p.house+'. Haus':''):'Uhrzeit fehlt'}</span></div>`).join('');
+  $('#headline').textContent=`${S.signName}-Sonne, ${M.signName}-Mond${A?', '+A.signName+' aufsteigend':''}`;
+  $('#summary').textContent=`Kern: ${SIGN[S.sign]}. Gefühlsleben: ${SIGN[M.sign]}.${A?' Erster Eindruck: '+SIGN[A.sign]+'.':''}`;
+  $('#timeNote').textContent=ME.timeNote||(ME.time?'Geburtszeit nach deiner Angabe. Eine Stunde Abweichung ändert den Aszendenten.':'Ohne Geburtszeit: keine Häuser, kein Aszendent; der Mond kann um bis zu 7° abweichen.');
+  const keys=['Sun','Moon','Asc','Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune','Pluto','Node'];
+  $('#planetCards').innerHTML=keys.map(P).filter(Boolean).map(p=>{const own=ME.readings?.[p.key];
+    return `<article class="card"><h3>${gl(p.glyph.length>1?'':p.glyph)}${esc(p.name)} in ${esc(p.signName)}</h3><div class="tag">${PRIN[p.key][0]} · ${p.deg}${p.house&&p.key!=='Asc'?' · '+p.house+'. Haus: '+HOUSE[p.house]:''}</div>
+    <p>${own?esc(own):`${PRIN[p.key][1][0].toUpperCase()+PRIN[p.key][1].slice(1)}: ${SIGN[p.sign]}.${p.house&&p.key!=='Asc'?' Das zeigt sich vor allem im Bereich '+HOUSE[p.house]+'.':''}`}</p></article>`}).join('');
+  $('#patterns').innerHTML=patterns().map(([t,d])=>`<p><b>${esc(t)}.</b> ${esc(d)}</p>`).join('');
+  $('#posTable').innerHTML=`<tr><th>Punkt</th><th>Zeichen</th><th>Grad</th><th>Haus</th></tr>`+CH.points.map(p=>`<tr><td>${esc(p.name)}${p.key==='Node'?' (≈)':''}</td><td>${p.signName}</td><td>${p.deg}</td><td>${p.house??'–'}</td></tr>`).join('');
+  drawWheel();
+}
+function natalAspects(ch){const pts=ch.points.filter(p=>p.key!=='Node'&&p.key!=='MC'),out=[];
+  for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){const lum=[pts[i].key,pts[j].key].some(k=>k==='Sun'||k==='Moon');const a=Astro.aspect(pts[i].lon,pts[j].lon,lum?6:5);if(a)out.push({a:pts[i],b:pts[j],...a})}
+  return out.sort((x,y)=>x.orb-y.orb)}
+function patterns(){
+  const out=[],pts=CH.points.filter(p=>Astro.PLANETS.some(q=>q[1]===p.key));
+  const bySign={},byHouse={};pts.forEach(p=>{(bySign[p.signName]??=[]).push(p.name);if(p.house)(byHouse[p.house]??=[]).push(p.name)});
+  for(const [s,l] of Object.entries(bySign))if(l.length>=3)out.push([`${s}-Schwerpunkt`,`${l.join(', ')} stehen im ${s}. Das Prinzip „${SIGN[SIGNS.indexOf(s)]}“ färbt mehrere Lebensbereiche zugleich.`]);
+  for(const [h,l] of Object.entries(byHouse))if(l.length>=3)out.push([`${h}. Haus als Zentrum`,`${l.join(', ')} liegen im ${h}. Haus (${HOUSE[h]}). Hier sammelt sich Energie.`]);
+  const el=[0,0,0,0],mo=[0,0,0];pts.forEach(p=>{el[p.sign%4]++;mo[p.sign%3]++});
+  const mx=mo.indexOf(Math.max(...mo));if(mo[mx]>=5)out.push([`${MODE[mx]} dominiert`,`${mo[mx]} von 10 Planeten. ${['Anstoßen und Beginnen fällt leicht, Dranbleiben weniger.','Ausdauer und Verlässlichkeit, aber auch Festhalten und Widerstand gegen Veränderung.','Anpassung fällt leicht, Festlegen schwer.'][mx]}`]);
+  const lo=el.map((n,i)=>n===0?ELEM[i]:null).filter(Boolean);out.push(['Elemente',`${ELEM.map((e,i)=>e+' '+el[i]).join(' · ')}.${lo.length?' Es fehlt: '+lo.join(', ')+'.':' Keins fehlt.'}`]);
+  natalAspects(CH).filter(a=>a.orb<1.5&&a.a.key!=='Asc'&&a.b.key!=='Asc').slice(0,4).forEach(a=>out.push([`${a.a.name} ${a.name} ${a.b.name}`,`Orbis ${a.orb.toFixed(1)}°. ${PRIN[a.a.key][0]} ${ASP[a.name][0]} ${PRIN[a.b.key][0]}: ${ASP[a.name][1]}.`]));
+  return out;
+}
+
+/* ---------- Phasen (Transite) ---------- */
+const SLOW=[['Jupiter',2],['Saturn',2],['Uranus',1.5],['Neptune',1.5],['Pluto',1.5]],FAST=[['Sun',1],['Mercury',1],['Venus',1],['Mars',1.5]];
+const TARGETS=['Sun','Moon','Mercury','Venus','Mars','Jupiter','Saturn','Asc','MC'];
+const phaseCache={};
+function scanPhases(center){
+  const key=localISO(center);if(phaseCache[key])return phaseCache[key];
+  const day=864e5,from=center.getTime()-500*day,N=1000,targets=TARGETS.map(P).filter(Boolean),out=[];
+  for(const [b,orb] of SLOW){
+    const lons=new Float64Array(N);for(let i=0;i<N;i++)lons[i]=Astro.lonOf(b,Astronomy.MakeTime(new Date(from+i*day)));
+    for(const t of targets)for(const [an,ang] of Astro.ASPECTS){
+      let run=null,runs=[];
+      for(let i=0;i<N;i++){const o=Math.abs(Astro.sep(lons[i],t.lon)-ang);
+        if(o<=orb){if(!run)run={s:i,e:i,min:o,ex:[]};run.e=i;if(o<run.min)run.min=o;if(o<.08&&!run.ex.some(x=>i-x<20))run.ex.push(i)}
+        else if(run){runs.push(run);run=null}}
+      if(run)runs.push(run);
+      const merged=[];for(const r of runs){const l=merged.at(-1);if(l&&r.s-l.e<90){l.e=r.e;l.min=Math.min(l.min,r.min);l.ex.push(...r.ex)}else merged.push({...r,ex:[...r.ex]})}
+      for(const r of merged){const s=new Date(from+r.s*day),e=new Date(from+r.e*day);
+        if(e<center-30*day||s>center.getTime()+365*day)continue;
+        out.push({tp:b,tn:Astro.PLANETS.find(q=>q[1]===b)[0],tg:Astro.PLANETS.find(q=>q[1]===b)[2],np:t,asp:an,s,e,ex:r.ex.map(i=>new Date(from+i*day)),open:r.s===0||r.e===N-1,house:Astro.houseOf(lons[Math.round((r.s+r.e)/2)],CH.houses?.cusps??[0,30,60,90,120,150,180,210,240,270,300,330])})}
+    }}
+  out.sort((a,b)=>(a.s>center)-(b.s>center)||a.e-b.e);
+  return phaseCache[key]=out;
+}
+function phaseText(p){const [name,desc]=TR[p.tp];
+  return `${name}: ${p.tn} ${ASP[p.asp][0]} ${POSS(p.np.key)} ${p.np.name} (${p.np.signName}${p.np.house?', '+p.np.house+'. Haus':''}). ${desc} Betroffen ist ${PRIN[p.np.key][0]}${p.np.house&&!['Asc','MC'].includes(p.np.key)?', vor allem im Bereich '+HOUSE[p.np.house]:''}. Ton: ${ASP[p.asp][1]}.`}
+function todayInfo(d){
+  const t=Astronomy.MakeTime(d),out=[];
+  const moon=Astro.lonOf('Moon',t),ms=Astro.sign(moon),mh=CH.houses?Astro.houseOf(moon,CH.houses.cusps):null;
+  out.push({h:`${gl('☽')} Mond in ${SIGNS[ms]}`,p:`Stimmung des Tages: ${SIGN[ms]}.${mh?` Er läuft durch dein ${mh}. Haus: ${HOUSE[mh]} rückt emotional nach vorn.`:''}`});
+  for(const [b,orb] of FAST){const l=Astro.lonOf(b,t);for(const k of TARGETS){const n=P(k);if(!n)continue;const a=Astro.aspect(l,n.lon,orb);
+    if(a){const q=Astro.PLANETS.find(x=>x[1]===b);out.push({h:`${gl(q[2])} ${q[0]} ${a.glyph} ${n.name}`,p:`${TR[b][1]} ${q[0]} ${ASP[a.name][0]} ${POSS(n.key)} ${n.name}: ${ASP[a.name][1]}. Orbis ${a.orb.toFixed(1)}°.`})}}}
+  return out;
+}
+function renderPhasen(){
+  const d=$('#phDate').value?new Date($('#phDate').value+'T12:00'):new Date();
+  const now=d.getTime(),list=scanPhases(d);
+  $('#phHead').textContent=`Deine Phasen am ${fmtD(d)}`;
+  $('#todayBox').innerHTML=todayInfo(d).map(x=>`<div class="card"><h3>${x.h}</h3><p>${esc(x.p)}</p></div>`).join('');
+  const card=p=>{
+    const span=p.e-p.s||1,pos=Math.min(100,Math.max(0,(now-p.s)/span*100)),hard=ASP[p.asp][2]<0;
+    const active=now>=p.s&&now<=p.e;
+    return `<article class="phase"><h3>${gl(p.tg)} ${p.tn} ${Astro.ASPECTS.find(a=>a[0]===p.asp)[2]} ${esc(p.np.name)} <span class="tag small" style="color:${active?'var(--coral)':'var(--mute)'}">${active?'läuft':'kommt'}</span></h3>
+      <div class="bar"><i class="${hard?'hard':''}" style="left:0;right:0;opacity:.35"></i>${p.ex.map(x=>`<u style="left:${(x-p.s)/span*100}%"></u>`).join('')}${active?`<s style="left:${pos}%"></s>`:''}</div>
+      <div class="dates"><span>${p.open?'vor ':''}${fmtD(p.s)}</span><span>${p.ex.length?'exakt '+p.ex.map(fmtD).join(', '):''}</span><span>${p.open&&p.e>now?'nach ':''}${fmtD(p.e)}</span></div>
+      <p style="margin-top:10px">${esc(phaseText(p))}</p></article>`};
+  const act=list.filter(p=>p.s<=now),up=list.filter(p=>p.s>now);
+  $('#phaseList').innerHTML=list.length?`<h3>Läuft (${act.length})</h3>${act.map(card).join('')||'<p class="mute">Keine.</p>'}<h3 style="margin-top:20px">Als Nächstes</h3>${up.slice(0,6).map(card).join('')}${up.length>6?`<details><summary class="btn" style="display:inline-flex;align-items:center;margin:6px 0 12px">${up.length-6} weitere in den nächsten 12 Monaten</summary>${up.slice(6).map(card).join('')}</details>`:''}`:'<p>In diesem Zeitraum keine Phase der langsamen Planeten.</p>';
+}
+
+/* ---------- Verbindungen ---------- */
+function synastry(A,B){
+  const ka=['Sun','Moon','Mercury','Venus','Mars','Jupiter','Saturn','Asc'],out=[];
+  for(const a of A.points.filter(p=>ka.includes(p.key)))for(const b of B.points.filter(p=>ka.includes(p.key)||['Uranus','Neptune','Pluto'].includes(p.key))){
+    const lum=[a.key,b.key].some(k=>k==='Sun'||k==='Moon');const x=Astro.aspect(a.lon,b.lon,lum?6:4.5);if(x)out.push({a,b,...x})}
+  const cat={Gefühl:0,Verstehen:0,Anziehung:0,Reibung:0},w=o=>1-o/7;
+  for(const s of out){const ks=[s.a.key,s.b.key],tone=ASP[s.name][2],has=k=>ks.includes(k),hard=tone<0||(s.ang===0&&(has('Saturn')||has('Pluto')||has('Mars')&&!has('Venus')));
+    if(hard)cat.Reibung+=w(s.orb)*(has('Saturn')||has('Pluto')?1.4:1);
+    if(!hard||s.ang===0){if(has('Moon')||has('Venus')&&has('Sun'))cat.Gefühl+=w(s.orb);if(has('Mercury'))cat.Verstehen+=w(s.orb);}
+    if(has('Venus')&&has('Mars')||has('Mars')&&has('Mars')&&s.a.key==='Mars'&&s.b.key==='Mars'||has('Sun')&&has('Moon')&&s.ang===0)cat.Anziehung+=w(s.orb)*1.3;
+    if(has('Sun')&&has('Moon'))cat.Gefühl+=w(s.orb)*.5}
+  return {list:out.sort((x,y)=>x.orb-y.orb),cat};
+}
+function synLine(s,an,bn){const t=ASP[s.name];
+  return `${GEN(an)} ${s.a.name} ${t[0]} ${GEN(bn)} ${s.b.name}. ${PRIN[s.a.key][0]} trifft ${PRIN[s.b.key][0]}: ${t[1]}.`}
+function renderPeople(){
+  $('#people').innerHTML=PEOPLE.length?PEOPLE.map(p=>`<button data-id="${esc(p.id)}" class="${SEL===p.id?'on':''}">${esc(p.name)}</button>`).join(''):'<p class="mute">Noch niemand eingetragen.</p>';
+  const p=PEOPLE.find(x=>x.id===SEL);if(!p){$('#synBox').innerHTML='';return}
+  let B;try{B=Astro.chart(p)}catch{$('#synBox').innerHTML='<p>Daten unvollständig.</p>';return}
+  const {list,cat}=synastry(CH,B),max=Math.max(3,...Object.values(cat));
+  const ov=CH.houses?['Sun','Moon','Venus','Mars'].map(k=>{const q=B.points.find(x=>x.key===k);return `${esc(GEN(p.name))} ${q.name} fällt in dein ${Astro.houseOf(q.lon,CH.houses.cusps)}. Haus (${HOUSE[Astro.houseOf(q.lon,CH.houses.cusps)]})`}):[];
+  const bS=B.points.find(x=>x.key==='Sun'),bM=B.points.find(x=>x.key==='Moon'),bA=B.points.find(x=>x.key==='Asc');
+  $('#synBox').innerHTML=`<div class="band"><h2>${esc(ME.name)} und ${esc(p.name)}</h2>
+    <p class="mute">${esc(p.rel||'')} · ${esc(p.name)}: Sonne ${bS.signName}, Mond ${bM.signName}${bA?', Aszendent '+bA.signName:''}${p.time?'':' (ohne Uhrzeit: Mond ungenau, keine Häuser)'}</p>
+    ${Object.entries(cat).map(([k,v])=>`<div class="meter ${k==='Reibung'?'hard':''}"><span>${k}</span><div><i style="width:${Math.round(v/max*100)}%"></i></div><span class="small mute">${v.toFixed(1)}</span></div>`).join('')}
+    <p class="small mute">Gewichtete Summe der Aspekte (enger Orbis zählt mehr). Reibung ist nicht schlecht: Sie hält Verbindungen wach.</p></div>
+    <h3>Die stärksten Verbindungslinien</h3>${list.slice(0,10).map(s=>`<div class="card" style="margin-bottom:10px"><b>${gl(s.a.glyph.length>1?'':s.a.glyph)}${esc(s.a.name)} ${s.glyph} ${gl(s.b.glyph.length>1?'':s.b.glyph)}${esc(s.b.name)}</b> <span class="small mute">Orbis ${s.orb.toFixed(1)}°</span><p>${esc(synLine(s,ME.name,p.name))}</p></div>`).join('')}
+    ${ov.length?`<h3 style="margin-top:18px">Wo ${esc(p.name)} in deinem Leben landet</h3><ul>${ov.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
+    <div class="row"><button data-ask="${esc(p.id)}">Mit Claude über ${esc(p.name)} sprechen</button><button data-del="${esc(p.id)}">Entfernen</button></div>`;
+}
+
+/* ---------- Gespräch ---------- */
+function context(){
+  const pos=CH.points.map(p=>`${p.name}: ${p.signName} ${p.deg}${p.house?' Haus '+p.house:''}`).join('; ');
+  const asp=natalAspects(CH).slice(0,12).map(a=>`${a.a.name} ${a.name} ${a.b.name} (${a.orb.toFixed(1)}°)`).join('; ');
+  const now=new Date(),ph=scanPhases(now).slice(0,10).map(p=>`${p.tn} ${p.asp} ${p.np.name}: ${fmtD(p.s)} bis ${fmtD(p.e)}${p.ex.length?', exakt '+p.ex.map(fmtD).join('/'):''}${p.s>now?' (kommt)':' (läuft)'}`).join('\n');
+  const td=todayInfo(now).map(x=>x.h.replace(/<[^>]+>/g,'')).join('; ');
+  const ppl=PEOPLE.map(p=>{try{const B=Astro.chart(p);return `${p.name} (${p.rel}): `+B.points.filter(x=>['Sun','Moon','Venus','Mars','Asc'].includes(x.key)).map(x=>`${x.name} ${x.signName} ${x.deg}`).join(', ')}catch{return ''}}).join('\n');
+  return `Heute ist ${now.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}.
+Person: ${ME.name}, geboren ${ME.date}${ME.time?' '+ME.time+' Ortszeit':''}${ME.place?' in '+ME.place:''}. Tropisch, Placidus.
+Positionen: ${pos}
+Engste Aspekte: ${asp}
+Laufende/kommende Transite der langsamen Planeten:
+${ph||'keine'}
+Heute: ${td}
+${ME.notes?'Eigene Notizen:\n'+ME.notes+'\n':''}${ppl?'Verbindungen:\n'+ppl:''}`;
+}
+const SYS=`Du bist der Gesprächspartner in der App „Sternenschau“. Antworte auf Deutsch, direkt und ohne Schmeichelei, in kurzen Absätzen ohne Markdown-Überschriften oder Sternchen. Stütze jede astrologische Aussage auf eine konkrete Position, ein Haus oder einen Transit aus den Daten unten und nenne Grad oder Datum, damit sie nachprüfbar ist. Erfinde keine Positionen. Astrologie ist ein Rahmen zur Selbstreflexion, keine belegte Vorhersage: sag das, wenn jemand Entscheidungen über Geld, Gesundheit oder Beziehungen allein daran festmachen will. Stelle am Ende höchstens eine Rückfrage, wenn sie weiterhilft. Halte Antworten unter 180 Wörtern, außer es wird mehr verlangt.`;
+function addMsg(role,text){const d=document.createElement('div');d.className='msg '+(role==='user'?'u':'a');d.textContent=text;$('#log').append(d);d.scrollIntoView({block:'end',behavior:'smooth'});return d}
+let busy=false;
+async function ask(text){
+  text=text.trim();if(!text||busy)return;if(!sample){$('#chatNote').textContent='Das Gespräch ist in dieser Ansicht nicht verfügbar.';return}
+  busy=true;$('#send').disabled=true;$('#q').value='';addMsg('user',text);history.push({role:'user',content:text});
+  const el=addMsg('assistant','…'),msgs=[{role:'user',content:SYS+'\n\nDATEN:\n'+context()+'\n\nBestätige nur kurz, dass du bereit bist.'},{role:'assistant',content:'Bereit.'},...history.slice(-12)];
+  try{const r=await sample(msgs,{cache:false,onText:({text})=>{el.textContent=text}});el.textContent=r.text;history.push({role:'assistant',content:r.text});LS.set('chat',history.slice(-30));
+    if($('#speakOn').checked&&tts){$('#stopTalk').classList.remove('hide');tts.speak(r.text.slice(0,2000),{language:'de'}).catch(()=>{}).finally(()=>$('#stopTalk').classList.add('hide'))}}
+  catch(e){el.textContent=e?.code==='rate_limited'?'Gerade zu viele Anfragen. Versuch es gleich noch einmal.':e?.code==='not_granted'?'Zugriff auf Claude wurde nicht erlaubt.':'Das hat nicht geklappt: '+(e?.message||e);history.pop()}
+  busy=false;$('#send').disabled=false;
+}
+const CHIPS=['Was ist gerade meine wichtigste Phase?','Was sagt mein Horoskop über meine Arbeitsweise?','Worauf sollte ich diese Woche achten?','Was bedeutet Mars Quadrat Jupiter für mich?','Wo widerspricht sich mein Horoskop?'];
+
+/* ---------- Ort suchen über Claude ---------- */
+async function geo(prefix){
+  const place=$(`#${prefix}_place`).value.trim();if(!place||!sample)return;
+  const btn=$(`#${prefix}_geo`);btn.disabled=true;btn.textContent='Suche …';
+  try{const v=await sample.json(`Gib für den Geburtsort "${place}" die Koordinaten und die IANA-Zeitzone zurück. Nur JSON: {"lat":Zahl,"lon":Zahl,"tz":"Europe/Berlin","name":"Ortsname, Land"}. Östliche Länge positiv, westliche negativ.`);
+    if(typeof v?.lat==='number'){$(`#${prefix}_lat`).value=v.lat.toFixed(2);$(`#${prefix}_lon`).value=v.lon.toFixed(2);if(v.tz)$(`#${prefix}_tz`).value=v.tz;if(v.name)$(`#${prefix}_place`).value=v.name}}
+  catch{}btn.disabled=false;btn.textContent='Ort suchen';
+}
+const readForm=pre=>({name:$(`#${pre}_name`).value.trim(),date:$(`#${pre}_date`).value,time:$(`#${pre}_time`).value||'',place:$(`#${pre}_place`).value.trim(),lat:$(`#${pre}_lat`).value===''?null:+$(`#${pre}_lat`).value,lon:$(`#${pre}_lon`).value===''?null:+$(`#${pre}_lon`).value,tz:$(`#${pre}_tz`).value.trim()||'Europe/Berlin'});
+
+/* ---------- Navigation ---------- */
+const VIEWS=['du','phasen','verbindungen','gespraech'];
+function show(){
+  let v=location.hash.slice(1);if(!ME)v='setup';else if(v!=='setup'&&!VIEWS.includes(v))v='du';
+  $$('section[data-v]').forEach(s=>s.classList.toggle('on',s.dataset.v===v));$$('nav a').forEach(a=>a.classList.toggle('on',a.dataset.n===v));
+  document.querySelector('nav').classList.toggle('hide',!ME);
+  if(!ME)return;if(v==='du')renderDu();if(v==='phasen')renderPhasen();if(v==='verbindungen')renderPeople();
+}
+function setMe(m){ME=m;CH=Astro.chart(m);Object.keys(phaseCache).forEach(k=>delete phaseCache[k]);}
+
+/* ---------- Ereignisse ---------- */
+addEventListener('hashchange',show);
+$('#setupForm').addEventListener('submit',async e=>{e.preventDefault();const m={...(ME||{}),...readForm('s')};setMe(m);await store.saveMe(m);location.hash='du';show()});
+$('#s_geo').addEventListener('click',()=>geo('s'));$('#p_geo').addEventListener('click',()=>geo('p'));
+$('#editMe').addEventListener('click',()=>{for(const k of['name','date','time','place','lat','lon','tz'])$('#s_'+k).value=ME[k]??'';location.hash='setup'});
+$('#phDate').addEventListener('change',renderPhasen);$('#phToday').addEventListener('click',()=>{$('#phDate').value=localISO(new Date());renderPhasen()});
+$('#pForm').addEventListener('submit',async e=>{e.preventDefault();const p={id:'p'+Date.now().toString(36),rel:$('#p_rel').value,...readForm('p')};PEOPLE.push(p);SEL=p.id;await store.savePerson(p);e.target.reset();$('#p_tz').value='Europe/Berlin';$('#addBox').open=false;renderPeople()});
+$('#people').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b){SEL=b.dataset.id;renderPeople()}});
+$('#synBox').addEventListener('click',async e=>{const d=e.target.closest('[data-del]'),a=e.target.closest('[data-ask]');
+  if(d){const id=d.dataset.del;if(d.dataset.sure!=='1'){d.dataset.sure='1';d.textContent='Wirklich entfernen?';return}PEOPLE=PEOPLE.filter(p=>p.id!==id);SEL=null;await store.delPerson(id);renderPeople()}
+  if(a){const p=PEOPLE.find(x=>x.id===a.dataset.ask);location.hash='gespraech';ask(`Wie passen ${ME.name} und ${p.name} zusammen? Wo liegt die größte Stärke, wo die größte Reibung?`)}});
+$('#chips').innerHTML=CHIPS.map(c=>`<button>${esc(c)}</button>`).join('');
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)ask(b.textContent)});
+$('#send').addEventListener('click',()=>ask($('#q').value));
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask($('#q').value)}});
+$('#clearChat').addEventListener('click',()=>{history=[];LS.set('chat',[]);$('#log').innerHTML=''});
+$('#stopTalk').addEventListener('click',()=>{tts?.stop();$('#stopTalk').classList.add('hide')});
+$('#speakOn').addEventListener('change',()=>LS.set('speak',$('#speakOn').checked));
+let listening=false,base='';
+$('#mic').addEventListener('click',()=>{if(!dict)return;
+  if(listening){dict.stop().catch(()=>{});return}
+  base=$('#q').value?$('#q').value+' ':'';tts?.stop();dict.start().catch(e=>{if(e?.code==='not_granted')$('#mic').classList.add('hide')})});
+
+/* ---------- Start ---------- */
+roW.observe($('#wheel'));
+$('#phDate').value=localISO(new Date());
+history=LS.get('chat',[]);history.forEach(m=>addMsg(m.role,m.content));$('#speakOn').checked=LS.get('speak',false);
+PEOPLE=LS.get('people',[]);
+(async()=>{
+  let m=LS.get('me',null);
+  if(!m){try{const r=await fetch('me.json');if(r.ok)m=await r.json()}catch{}}
+  if(m)setMe(m);show();
+  if(!window.claude?.use)return;
+  db=await claude.use('db').catch(()=>null);const user=db&&await claude.use('user').catch(()=>null);uid=user&&await user.id().catch(()=>null);
+  const tmo=(pr)=>Promise.race([pr,new Promise((_,j)=>setTimeout(()=>j('timeout'),10000))]);
+  if(db&&uid){try{
+    const me=await tmo(db.doc(`data/users/${uid}/profile/me`).get());if(me.exists){setMe(me.data());LS.set('me',me.data())}else if(ME)await store.saveMe(ME);
+    const ps=await tmo(db.collection(`data/users/${uid}/people`).get());
+    if(ps.docs.length){PEOPLE=ps.docs.map(d=>d.data());LS.set('people',PEOPLE)}else if(!ps.metadata?.fromCache)for(const p of PEOPLE)await store.savePerson(p);
+    show()}catch{}}
+  sample=await claude.use('sample').catch(()=>null);if(!sample){$('#chatNote').textContent='Das Gespräch braucht die Claude-App oder claude.ai.';$('#send').disabled=true}
+  dict=await claude.use('dictation').catch(()=>null);
+  if(dict){$('#mic').classList.remove('hide');
+    dict.onPartial(({text})=>{$('#q').value=base+text});dict.onFinal(({text})=>{base+=text+' ';$('#q').value=base});
+    dict.onState(({state})=>{listening=state==='listening';$('#mic').classList.toggle('live',listening);$('#mic').textContent=listening?'Stopp':'Sprechen'})}
+  tts=await claude.use('tts').catch(()=>null);if(!tts)$('#speakOn').closest('label').classList.add('hide');
+})();
+}
+</script>
+</body>
+</html>
