@@ -222,6 +222,13 @@ svg.chart{width:100%;height:140px;display:block}
 
 <section id="v-essen" class="hide">
   <h2>Ernährung</h2>
+  <div class="card food-chat">
+    <div class="row"><h3 style="flex:1">Was koche ich?</h3><button type="button" id="fClear" class="link hide">Neu anfangen</button></div>
+    <p id="fHint" class="mut small" style="margin:6px 0 0">Gib einfach deine Zutaten ein oder beschreib, worauf du Lust hast. Rezepte passen zu deinem Tagesziel und Training.</p>
+    <div class="chat" id="fChat" aria-live="polite"></div>
+    <div class="chips" id="fChips"><button type="button">Hähnchen, Brokkoli, Reis</button><button type="button">Eier, Spinat, Feta</button><button type="button">Snack mit 25 g Protein unter 250 kcal</button><button type="button">Schnell nach dem Training, max. 15 min</button></div>
+    <form id="fForm" class="composer"><input id="fIn" placeholder="Zutaten oder Wunsch, z. B. Quark, Beeren, Haferflocken" autocomplete="off" enterkeyhint="send"><button class="pri" aria-label="Rezept suchen">↑</button></form>
+  </div>
   <div class="card"><div class="grid3" id="nKpi"></div><p class="mut small" id="nInfo" style="margin-top:8px"></p></div>
   <div class="card">
     <h3>Rezepte & Wochenplan</h3>
@@ -788,6 +795,29 @@ async function talk(q,label){
   chatBusy=false;$('#briefBtn').disabled=false;
 }
 $('#briefBtn').onclick=()=>chat.length?talk(`Aktuelle Daten (JSON):\n${context()}\n\n${BRIEF}`,'Neues Briefing mit aktuellen Daten, bitte.'):talk(BRIEF,null);
+/* Rezept-Chat: eigener Verlauf, kennt Tagesziel, Vorlieben und heutiges Training */
+const FK='mitstreiter.foodchat';let fchat=[],fBusy=false;
+try{const c=JSON.parse(localStorage.getItem(FK));if(c&&c.date===today)fchat=c.msgs}catch(e){}
+const FSYS=()=>{const n=nutrition(),pl=dayPlan(today),ad=adjust(today,pl);return `Du bist der Küchen-Coach von "Mitstreiter". Deutsch, du-Form, knapp und praktisch. Ziel des Nutzers: abnehmen und Ausdauer für einen Halbmarathon aufbauen, Muskeln erhalten. Tagesziel: ${n.kcal?n.kcal+' kcal, ':''}${n.pro} g Protein. Vorlieben und Abneigungen: ${P.prefs||'keine angegeben'}. Training heute: ${ad.items.map(x=>x.t).join(', ')||'keins'}.
+Wenn der Nutzer Zutaten nennt: schlag 1–2 Rezepte vor, die vor allem diese Zutaten nutzen; Grundzutaten wie Öl, Salz, Gewürze darfst du voraussetzen; was sonst fehlt, nenne ausdrücklich. Je Rezept: Name, Zutaten mit Mengen für eine Person, 3–5 kurze Schritte, Zeit, ca. kcal und Protein. Achte auf viel Protein und Sättigung bei moderaten Kalorien. Kein Markdown (keine #, *, |), nur Klartext mit Zeilenumbrüchen und Spiegelstrichen. Keine medizinischen Ratschläge.`};
+const saveF=()=>{try{localStorage.setItem(FK,JSON.stringify({date:today,msgs:fchat}))}catch(e){}};
+function drawF(){
+  $('#fChat').innerHTML='';
+  fchat.forEach(m=>{const t=m.role==='user'?m.show:m.content;const d=document.createElement('div');d.className='msg '+(m.role==='user'?'u':'a');d.textContent=t;$('#fChat').append(d)});
+  $('#fHint').classList.toggle('hide',fchat.length>0);$('#fClear').classList.toggle('hide',!fchat.length);
+}
+async function askFood(q){
+  if(fBusy||!q)return;fBusy=true;
+  fchat.push({role:'user',content:fchat.length?q:`${FSYS()}\n\nAnfrage: ${q}`,show:q});drawF();
+  const out=document.createElement('div');out.className='msg a';out.innerHTML='<span class="typing" aria-label="Rezept wird erstellt"><i></i><i></i><i></i></span>';$('#fChat').append(out);
+  const t=await ask(fchat.map(m=>({role:m.role,content:m.content})),out);
+  if(t){fchat.push({role:'assistant',content:t});saveF()}else{fchat.pop();const err=out.textContent;drawF();const e=document.createElement('div');e.className='msg a';e.textContent=err;$('#fChat').append(e)}
+  fBusy=false;
+}
+$('#fForm').onsubmit=e=>{e.preventDefault();const q=$('#fIn').value.trim();$('#fIn').value='';askFood(q)};
+$('#fChips').onclick=e=>{const b=e.target.closest('button');if(b){$('#fChips').scrollLeft=0;askFood(b.textContent)}};
+$('#fClear').onclick=()=>{fchat=[];saveF();drawF()};
+drawF();
 $('#recBtn').onclick=()=>{const n=nutrition();P.prefs=$('#prefs').value.trim();saveProf();ask(`${SYS}\n\nDaten:\n${context()}\n\nGib mir 3 einfache, sättigende Rezepte für heute (Frühstück, Mittag, Abend) passend zum heutigen Training. Tagesziel: ${n.kcal?n.kcal+' kcal, ':''}${n.pro} g Protein. Vorlieben: ${P.prefs||'keine angegeben'}. Je Rezept: Name, Zutaten mit Mengen, 3–4 Schritte, kcal und Protein ca. Klartext ohne Markdown-Zeichen.`,$('#rec'))};
 $('#weekBtn').onclick=()=>{const n=nutrition();P.prefs=$('#prefs').value.trim();saveProf();ask(`${SYS}\n\nErstelle einen 3-Tage-Essensplan mit Einkaufsliste (nach Supermarkt-Abteilungen gruppiert). Ziel pro Tag: ${n.kcal?n.kcal+' kcal, ':''}${n.pro} g Protein. Vorlieben: ${P.prefs||'keine angegeben'}. Meal-Prep-freundlich. Klartext ohne Markdown-Zeichen.`,$('#rec'))};
 function drawChat(){
@@ -810,7 +840,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelect
 window.addEventListener('hashchange',()=>{if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(show);else show()});
 const ro=new ResizeObserver(()=>{if(view()==='koerper')renderKoerper()});ro.observe($('#wChart'));
 show();
-(async()=>{if(!window.claude?.use)return;sample=await claude.use('sample').catch(()=>null);if(!sample){$('#briefBtn').classList.add('hide');$('#chatIn').disabled=true;$('#chatIn').placeholder='Claude ist in dieser Ansicht nicht verfügbar';$('#chips').classList.add('hide');$('#recBtn').disabled=true;$('#weekBtn').disabled=true}await initStore();initHealth()})();
+(async()=>{if(!window.claude?.use)return;sample=await claude.use('sample').catch(()=>null);if(!sample){$('#briefBtn').classList.add('hide');$('#chatIn').disabled=true;$('#chatIn').placeholder='Claude ist in dieser Ansicht nicht verfügbar';$('#chips').classList.add('hide');$('#fIn').disabled=true;$('#fIn').placeholder='Claude ist in dieser Ansicht nicht verfügbar';$('#fChips').classList.add('hide');$('#recBtn').disabled=true;$('#weekBtn').disabled=true}await initStore();initHealth()})();
 }
 </script>
 </body>
