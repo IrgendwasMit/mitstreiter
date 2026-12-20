@@ -128,12 +128,38 @@ button.soft{min-height:36px;font-size:13px;font-weight:600;background:var(--ink)
 @keyframes rise{from{opacity:0;transform:translateY(6px)}}
 @media (prefers-reduced-motion:reduce){.msg,.typing i{animation:none}.scale button{transition:none}}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
+.metrics.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.metrics.n3 .metric{background:var(--s1);border:1px solid var(--hair)}
+.chart-card .metric{background:var(--s2);border:0}
+.ch-head{display:flex;align-items:baseline;gap:10px}
+.ch-head .lbl{flex:1}
+.ch-val{display:flex;gap:8px;align-items:baseline;font-size:12px;font-weight:600}
+.ch-val b{font-size:20px;font-weight:600;letter-spacing:-.02em;color:var(--ink)}
+.chart{display:block;width:100%;margin-top:8px;overflow:visible}
+.seg{display:inline-flex;background:var(--s2);border-radius:999px;padding:3px;gap:2px;margin:30px 0 12px}
+.seg button{min-height:32px;padding:0 12px;font-size:13px;border:0;background:none;color:var(--mut)}
+.seg button[aria-checked=true]{background:var(--s1);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.fold{padding:4px 18px}
+.fold[open]{padding-bottom:16px}
+.rules{margin:4px 0 0;padding-left:20px;color:var(--ink2);font-size:15px;line-height:1.55}
+.rules li{padding:4px 0}
+.rulegrid{display:grid;gap:10px;margin-top:6px}
+.rule{background:var(--s2);border-radius:16px;padding:12px 14px}
+.rule p{margin:6px 0 0;font-size:14px;color:var(--ink2);display:flex;gap:8px;align-items:baseline}
+.rule p b{white-space:nowrap}
+.pip{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none;transform:translateY(-1px)}
+.prefs{margin-top:12px;border-top:1px solid var(--hair);padding-top:4px}
+.prefs textarea{margin-top:6px}
+.chips button.hot{background:var(--ink);color:var(--onink);border-color:transparent;font-weight:600}
+#toast{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translate(-50%,-80px);background:var(--ink);color:var(--onink);padding:10px 18px;border-radius:999px;font-size:14px;font-weight:500;z-index:9;transition:transform .25s cubic-bezier(.2,.9,.3,1.2);box-shadow:0 8px 30px rgba(0,0,0,.2)}
+#toast.on{transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
 .chips{display:flex;gap:8px;overflow-x:auto;margin-top:12px;padding-bottom:2px;scrollbar-width:none}
 .chips button{flex:none;min-height:36px;font-size:13px;padding:0 14px;background:var(--s1)}
 button.link{background:none;border:0;min-height:0;padding:0;color:var(--mut);text-decoration:underline;font-size:inherit}
 
 .out{white-space:pre-wrap;margin-top:10px;font-size:15px;line-height:1.6}
-svg.chart{width:100%;height:140px;display:block}
+svg.chart{width:100%;display:block}
 .age{display:grid;place-items:center;text-align:center;padding:18px 12px}
 .age svg{width:min(250px,68vw);aspect-ratio:1}
 .hide{display:none!important}
@@ -157,6 +183,7 @@ svg.chart{width:100%;height:140px;display:block}
 </style>
 </head>
 <body>
+<div id="toast" role="status" aria-live="polite"></div>
 <div id="ptr" aria-hidden="true"><span>↻</span></div>
 <header>
   <h1>Mitstreiter<span class="by">by Irgendwas Mit</span></h1>
@@ -201,55 +228,52 @@ svg.chart{width:100%;height:140px;display:block}
     <div class="week" id="week"></div>
     <div id="wDay"></div>
   </div>
-  <div class="card"><h3>Regeln, die den Plan steuern</h3>
-    <ul class="mut" style="padding-left:18px;margin:8px 0 0">
-      <li><b class="ok">Achilles 0–2</b>: Plan wie geschrieben. <b class="warn">3–5</b>: kein Laufen, keine Sprünge, keine Swings; Rad/Rudern + Isometrie. <b class="bad">über 5 oder +2 zum Vortag</b>: nur Isometrie und Mobilität, Physio fragen.</li>
-      <li>Morgen nach einem Lauf schlechter als davor? Nächster Lauf eine Stufe kürzer.</li>
-      <li><b class="ok">Recovery grün</b>: wie geplant. <b class="warn">gelb</b>: nur Zone 2, Volumen −20 %. <b class="bad">rot</b>: 30 min lockeres Gehen + Mobilität.</li>
-      <li>Jede 4. Woche ist Entlastungswoche (−30 %).</li>
-    </ul>
-  </div>
+  <details class="card fold"><summary><span class="tt"><b>So reagiert der Plan</b><span>Achilles, Erholung, Entlastungswochen</span></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg></summary>
+    <div class="rulegrid">
+      <div class="rule"><span class="lbl">Achilles</span><p><span class="pip" style="--c:var(--g)"></span><b>0–2</b> Plan wie geschrieben</p><p><span class="pip" style="--c:var(--y)"></span><b>3–5</b> kein Laufen, keine Sprünge, keine Swings. Rad oder Rudern plus Isometrie</p><p><span class="pip" style="--c:var(--r)"></span><b>über 5 oder +2 zum Vortag</b> nur Isometrie und Mobilität, Physio fragen</p></div>
+      <div class="rule"><span class="lbl">Erholung</span><p><span class="pip" style="--c:var(--g)"></span><b>grün</b> wie geplant</p><p><span class="pip" style="--c:var(--y)"></span><b>gelb</b> nur Zone 2, Umfang −20 %</p><p><span class="pip" style="--c:var(--r)"></span><b>rot</b> 30 min lockeres Gehen plus Mobilität</p></div>
+      <div class="rule"><span class="lbl">Rhythmus</span><p>Jede 4. Woche ist Entlastungswoche (−30 %).</p><p>Am Morgen nach einem Lauf schlechter als davor? Nächster Lauf eine Stufe kürzer.</p></div>
+    </div>
+  </details>
 </section>
 
 <section id="v-koerper" class="hide">
-  <h2>Fitness-Age</h2>
+  <div class="row" style="align-items:flex-end"><h2 style="flex:1">Körper</h2><div class="seg" id="range" role="radiogroup" aria-label="Zeitraum"><button data-n="14" role="radio">14 T</button><button data-n="30" role="radio">30 T</button><button data-n="90" role="radio">90 T</button></div></div>
   <div class="card age" id="ageBox"></div>
-  <h2>Gewicht</h2>
-  <div class="card"><div class="grid3" id="wKpi"></div><svg class="chart" id="wChart"></svg><p class="mut small" id="wProj"></p></div>
-  <h2>Erholung im Verlauf</h2>
-  <div class="card"><p class="mut small">HRV (ms)</p><svg class="chart" id="hChart"></svg><p class="mut small">Ruhepuls (bpm)</p><svg class="chart" id="rChart"></svg><p class="mut small">Schlaf (h)</p><svg class="chart" id="sChart"></svg></div>
+  <div class="card chart-card"><div class="ch-head"><span class="lbl">Gewicht</span><span class="ch-val" id="wVal"></span></div><div class="metrics n3" id="wKpi" style="margin-top:10px"></div><svg class="chart" id="wChart" role="img" aria-label="Gewichtsverlauf"></svg><p class="mut small" id="wProj" style="margin:6px 0 0"></p></div>
+  <div class="card chart-card"><div class="ch-head"><span class="lbl">HRV</span><span class="ch-val" id="hVal"></span></div><svg class="chart" id="hChart" role="img" aria-label="HRV-Verlauf"></svg></div>
+  <div class="card chart-card"><div class="ch-head"><span class="lbl">Ruhepuls</span><span class="ch-val" id="rVal"></span></div><svg class="chart" id="rChart" role="img" aria-label="Ruhepuls-Verlauf"></svg></div>
+  <div class="card chart-card"><div class="ch-head"><span class="lbl">Schlaf</span><span class="ch-val" id="sVal"></span></div><svg class="chart" id="sChart" role="img" aria-label="Schlafverlauf"></svg></div>
 </section>
 
 <section id="v-essen" class="hide">
-  <h2>Ernährung</h2>
+  <h2>Essen</h2>
+  <div class="metrics n3" id="nKpi"></div>
+  <p class="mut small" id="nInfo" style="margin:8px 2px 0"></p>
   <div class="card food-chat">
     <div class="row"><h3 style="flex:1">Was koche ich?</h3><button type="button" id="fClear" class="link hide">Neu anfangen</button></div>
-    <p id="fHint" class="mut small" style="margin:6px 0 0">Gib einfach deine Zutaten ein oder beschreib, worauf du Lust hast. Rezepte passen zu deinem Tagesziel und Training.</p>
+    <p id="fHint" class="mut small" style="margin:6px 0 0">Zutaten eintippen, einen Wunsch beschreiben oder unten einen Vorschlag wählen. Alles passt zu deinem Tagesziel und Training.</p>
     <div class="chat" id="fChat" aria-live="polite"></div>
-    <div class="chips" id="fChips"><button type="button">Hähnchen, Brokkoli, Reis</button><button type="button">Eier, Spinat, Feta</button><button type="button">Snack mit 25 g Protein unter 250 kcal</button><button type="button">Schnell nach dem Training, max. 15 min</button></div>
+    <div class="chips" id="fChips"><button type="button" class="hot" data-k="day">✦ 3 Rezepte für heute</button><button type="button" class="hot" data-k="week">🛒 Einkaufsliste für 3 Tage</button><button type="button">Hähnchen, Brokkoli, Reis</button><button type="button">Eier, Spinat, Feta</button><button type="button">Snack mit 25 g Protein unter 250 kcal</button><button type="button">Schnell nach dem Training, max. 15 min</button></div>
     <form id="fForm" class="composer"><input id="fIn" placeholder="Zutaten oder Wunsch, z. B. Quark, Beeren, Haferflocken" autocomplete="off" enterkeyhint="send"><button class="pri" aria-label="Rezept suchen">↑</button></form>
+    <details class="prefs"><summary><span class="lbl">Vorlieben</span><span class="mut small" id="prefsSum" style="flex:1;text-align:right"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg></summary>
+      <textarea id="prefs" rows="2" placeholder="z. B. kein Fisch, mag Hähnchen und Skyr, max. 20 min unter der Woche"></textarea>
+    </details>
   </div>
-  <div class="card"><div class="grid3" id="nKpi"></div><p class="mut small" id="nInfo" style="margin-top:8px"></p></div>
-  <div class="card">
-    <h3>Rezepte & Wochenplan</h3>
-    <label style="margin-top:10px">Was magst du, was nicht, wie viel Zeit zum Kochen?<textarea id="prefs" rows="2" placeholder="z. B. kein Fisch, mag Hähnchen und Skyr, max. 20 min unter der Woche"></textarea></label>
-    <div class="row" style="margin-top:10px"><button class="pri" id="recBtn">3 Rezepte für heute</button><button id="weekBtn">Einkaufsliste für 3 Tage</button></div>
-    <div id="rec" class="out"></div>
-  </div>
-  <div class="card"><h3>Die fünf Regeln</h3>
-    <ul style="padding-left:18px;margin:8px 0 0">
+  <details class="card fold"><summary><span class="tt"><b>Die fünf Regeln</b><span>Protein, Teller, Getränke, Schlaf, Waage</span></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg></summary>
+    <ol class="rules">
       <li>Zu jeder Mahlzeit eine Handfläche Protein (30–40 g).</li>
       <li>Halber Teller Gemüse, Kohlenhydrate rund ums Training.</li>
       <li>Kalorien trinken: nein. Alkohol drückt Schlaf und HRV sichtbar.</li>
       <li>Schlaf unter 6 h macht hungrig: dann bewusst Protein und Gemüse zuerst.</li>
       <li>Täglich wiegen, nur den 7-Tage-Schnitt bewerten.</li>
-    </ul>
-  </div>
+    </ol>
+  </details>
 </section>
 
 <section id="v-coach" class="hide">
   <h2>Profil</h2>
-  <p class="mut">Der Coach-Chat ist jetzt auf der Heute-Seite.</p>
+  <p class="mut" style="margin-top:-4px">Änderungen werden automatisch gespeichert.</p>
   <div class="card">
     <div class="grid2">
       <label>Geschlecht<select id="p_sex"><option value="">–</option><option value="m">männlich</option><option value="w">weiblich</option></select></label>
@@ -263,7 +287,6 @@ svg.chart{width:100%;height:140px;display:block}
     </div>
     <label style="margin-top:10px">Achillessehne (Notiz für den Coach)<input id="p_ach"></label>
     <label style="margin-top:10px">Kettlebells<input id="p_kb"></label>
-    <div class="row" style="margin-top:12px"><button class="pri" id="pSave">Profil speichern</button><span class="mut small" id="pMsg"></span></div>
   </div>
   <p class="mut small" id="store" style="margin-top:12px"></p>
 </section>
@@ -664,6 +687,7 @@ function renderScale(t){
   const p=t?.pain;
   $('#scale').innerHTML=[...Array(11)].map((_,i)=>`<button type="button" role="radio" aria-checked="${p===i}" aria-label="${i} von 10" data-p="${i}" style="--c:${painCol(i)}">${i}</button>`).join('');
 }
+let tT=null;function toast(m){const t=$('#toast');t.textContent='✓ '+m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),1800)}
 const buzz=()=>{try{navigator.vibrate?.(8)}catch(e){}};
 function renderHeute(){
   const r=recovery(cur),a=achilles(cur),pl=dayPlan(cur),ad=adjust(cur,pl),dn=doneMap();
@@ -703,23 +727,35 @@ function renderPlan(){
   $('#wDay').innerHTML=`<p class="mut small" style="margin:16px 0 2px">${esc(fmtD(wDaySel))}</p>`+p.items.map(x=>task(x,false,false)).join('');
   $('#wPrev').disabled=wSel<=1;$('#wNext').disabled=wSel>=N;
 }
+let RANGE=30,gid=0;
 function line(svg,pts,opt={}){
-  const W=svg.clientWidth||600,H=150,p=28;
-  if(pts.length<2){svg.innerHTML=`<text x="0" y="80" fill="var(--mut)" font-size="13">Noch zu wenige Einträge.</text>`;return}
+  const W=Math.max(260,svg.clientWidth||600),H=opt.h||132,pl=4,pr=4,pt=14,pb=22;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.height=H+'px';
+  if(pts.length<2){svg.setAttribute('viewBox',`0 0 ${W} 40`);svg.style.height='40px';svg.innerHTML=`<text x="0" y="24" fill="var(--mut)" font-size="13">Noch zu wenige Werte.</text>`;return}
   const xs=pts.map(q=>parse(q.d).getTime()),ys=pts.map(q=>q.v).concat(opt.ref!=null?[opt.ref]:[]);
-  let y0=Math.min(...ys),y1=Math.max(...ys);if(y1-y0<1){y0-=1;y1+=1}
-  const X=t=>p+(t-xs[0])/Math.max(1,xs.at(-1)-xs[0])*(W-2*p),Y=v=>10+(y1-v)/(y1-y0)*(H-30);
-  let s='';
-  if(opt.ref!=null)s+=`<line x1="${p}" x2="${W-p}" y1="${Y(opt.ref)}" y2="${Y(opt.ref)}" stroke="var(--g)" stroke-dasharray="4 4"/><text x="${W-p}" y="${Y(opt.ref)-4}" text-anchor="end" fill="var(--g)" font-size="12">Ziel ${opt.ref}</text>`;
-  s+=`<polyline fill="none" stroke="${opt.c||'var(--acc)'}" stroke-width="2.5" points="${pts.map(q=>X(parse(q.d).getTime())+','+Y(q.v)).join(' ')}"/>`;
-  if(opt.avg)s+=`<polyline fill="none" stroke="var(--ink)" stroke-width="1.5" opacity=".6" points="${opt.avg.map(q=>X(parse(q.d).getTime())+','+Y(q.v)).join(' ')}"/>`;
-  s+=`<text x="${p}" y="${H-4}" fill="var(--mut)" font-size="12">${esc(fmtD(pts[0].d))}</text><text x="${W-p}" y="${H-4}" text-anchor="end" fill="var(--mut)" font-size="12">${esc(fmtD(pts.at(-1).d))}</text><text x="0" y="${Y(y1)+4}" fill="var(--mut)" font-size="12">${+y1.toFixed(1)}</text><text x="0" y="${Y(y0)+4}" fill="var(--mut)" font-size="12">${+y0.toFixed(1)}</text>`;
+  let y0=Math.min(...ys),y1=Math.max(...ys);const pad=(y1-y0||2)*.15;y0-=pad;y1+=pad;
+  const X=t=>pl+(t-xs[0])/Math.max(1,xs.at(-1)-xs[0])*(W-pl-pr),Y=v=>pt+(y1-v)/(y1-y0)*(H-pt-pb);
+  const c=opt.c||'var(--acc)',id='g'+(++gid),P2=pts.map(q=>[X(parse(q.d).getTime()),Y(q.v)]);
+  const path=P2.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' ');
+  let s=`<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${c};stop-opacity:.22"/><stop offset="1" style="stop-color:${c};stop-opacity:0"/></linearGradient></defs>`;
+  for(const f of [.25,.5,.75])s+=`<line x1="${pl}" x2="${W-pr}" y1="${pt+f*(H-pt-pb)}" y2="${pt+f*(H-pt-pb)}" stroke="var(--hair)"/>`;
+  s+=`<path d="${path} L${P2.at(-1)[0]} ${H-pb} L${P2[0][0]} ${H-pb} Z" fill="url(#${id})"/>`;
+  if(opt.ref!=null)s+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(opt.ref)}" y2="${Y(opt.ref)}" stroke="var(--g)" stroke-dasharray="3 5" stroke-width="1.5"/><text x="${W-pr}" y="${Y(opt.ref)-5}" text-anchor="end" fill="var(--g)" font-size="11" font-weight="600">${esc(opt.refL||'Ziel '+opt.ref)}</text>`;
+  if(opt.avg)s+=`<path d="${opt.avg.map((q,i)=>(i?'L':'M')+X(parse(q.d).getTime()).toFixed(1)+' '+Y(q.v).toFixed(1)).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2" opacity=".75" stroke-linejoin="round"/>`;
+  s+=`<path d="${path}" fill="none" stroke="${c}" stroke-width="${opt.avg?1.5:2.25}" stroke-linejoin="round" stroke-linecap="round" opacity="${opt.avg?.55:1}"/>`;
+  const L=P2.at(-1);s+=`<circle cx="${L[0]}" cy="${L[1]}" r="7" fill="${c}" opacity=".18"/><circle cx="${L[0]}" cy="${L[1]}" r="3.5" fill="${c}" stroke="var(--s1)" stroke-width="1.5"/>`;
+  s+=`<text x="${pl}" y="${H-5}" fill="var(--mut)" font-size="11">${esc(fmtD(pts[0].d))}</text><text x="${W-pr}" y="${H-5}" text-anchor="end" fill="var(--mut)" font-size="11">${esc(fmtD(pts.at(-1).d))}</text><text x="${pl}" y="${pt-3}" fill="var(--dim)" font-size="10">${+(y1).toFixed(0)}</text>`;
   svg.innerHTML=s;
 }
-const series=(k,f=v=>v,n=60)=>Object.keys(D).sort().filter(d=>d>=addD(today,-n)&&D[d][k]!=null).map(d=>({d,v:f(D[d][k])}));
+function chVal(el,pts,fmt,good){
+  if(!pts.length){el.textContent='';return}
+  const last=pts.at(-1).v,avg=mean(pts.map(q=>q.v)),d=last-avg,ok=good*d>=0;
+  el.innerHTML=`<b>${esc(fmt(last))}</b><span style="color:var(--${Math.abs(d)<avg*.03?'mut':ok?'g':'y'})">${d>=0?'↑':'↓'} Ø ${esc(fmt(avg))}</span>`;
+}
+const series=(k,f=v=>v,n=RANGE)=>Object.keys(D).sort().filter(d=>d>=addD(today,-n)&&D[d][k]!=null).map(d=>({d,v:f(D[d][k])}));
 function renderKoerper(){
   const v=vo2Est(),fa=v?fitAge(v.v):null,box=$('#ageBox');
-  if(!P.sex||!P.age)box.innerHTML='<p>Für dein Fitness-Age fehlen Geburtsdatum und Geschlecht im Profil (Coach-Tab).</p>';
+  if(!P.sex||!P.age)box.innerHTML='<p>Für dein Fitness-Age fehlen Geburtsdatum und Geschlecht im Profil.</p>';
   else if(!v)box.innerHTML='<p>Noch keine Grundlage: VO2max oder 5-km-Testzeit im Check-in eintragen, oder 7 Tage Ruhepuls sammeln.</p>';
   else{
     const diff=fa-P.age,col=diff<=0?'var(--g)':diff<5?'var(--y)':'var(--acc)';
@@ -727,20 +763,29 @@ function renderKoerper(){
     <p style="font-size:18px;font-weight:600;color:${col}">${Math.abs(diff).toFixed(1).replace('.',',')} Jahre ${diff<=0?'jünger':'älter'} als dein Alter</p>
     <p class="mut small">VO2max ${v.v.toFixed(1).replace('.',',')} · Quelle: ${esc(v.src)}${v.src.startsWith('Schätzung')?'':` vom ${esc(fmtD(v.d).replace(/\.$/,''))}`}. ${v.q==='grob'?'<b>Grobe Schätzung (±5 VO2max, etwa ±10 Jahre):</b> ein erhöhter Ruhepuls durch Stress, Infekt oder wenig Schlaf lässt dich hier älter wirken. Ein 5-km-Test ist genauer.':'Berechnung: Alter, in dem deine VO2max dem Median entspricht (FRIEND-Register 2015).'}</p>`;
   }
-  const ws=series('w',x=>x,120),aw=ws.map(q=>({d:q.d,v:avgW(q.d)}));
-  line($('#wChart'),ws,{ref:P.tw,avg:aw});
-  const cw=aw.at(-1)?.v??P.sw,lost=P.sw-cw,wk=Math.max(1,(parse(today)-parse(P.start))/864e5/7);
-  $('#wKpi').innerHTML=[[cw.toFixed(1).replace('.',','),'kg 7-Tage-Schnitt'],[(lost>=0?'−':'+')+Math.abs(lost).toFixed(1).replace('.',','),'kg seit Start'],[Math.max(0,cw-P.tw).toFixed(1).replace('.',','),'kg bis Ziel']].map(([a,b])=>`<div class="kpi"><div class="num">${a}</div><div class="mut small">${b}</div></div>`).join('');
+  const ws=series('w',x=>x,Math.max(RANGE,60)),aw=ws.map(q=>({d:q.d,v:avgW(q.d)}));
+  line($('#wChart'),ws,{ref:P.tw,refL:'Ziel '+P.tw+' kg',avg:aw,c:'var(--acc)',h:150});
+  const cw=aw.at(-1)?.v??P.sw,lost=P.sw-cw,f1=x=>x.toFixed(1).replace('.',',');
+  const kt=(v,k)=>`<div class="metric"><div class="v">${v}</div><div class="k">${k}</div></div>`;
+  $('#wKpi').innerHTML=kt(f1(cw),'kg 7-Tage-Schnitt')+kt(Math.abs(lost)<.05?'0,0':(lost>0?'−':'+')+f1(Math.abs(lost)),'kg seit Start')+kt(f1(Math.max(0,cw-P.tw)),'kg bis Ziel');
+  $('#wVal').textContent='';
   const need=cw-P.tw,eta=addD(today,Math.round(need/.6*7));
-  $('#wProj').textContent=need>0?`Bei 0,6 kg pro Woche erreichst du ${P.tw} kg etwa am ${fmtD(eta)}. ${eta<=P.race?'Das liegt vor dem Rennen.':'Das liegt nach dem Rennen.'}`:'Zielgewicht erreicht.';
-  line($('#hChart'),series('hrv'),{c:'var(--teal)'});line($('#rChart'),series('rhr'),{c:'var(--r)'});line($('#sChart'),series('sleep',x=>+(x/60).toFixed(2)),{c:'var(--blue)',ref:P.sn});
+  $('#wProj').textContent=need>0?`Bei 0,6 kg pro Woche: ${P.tw} kg etwa am ${fmtD(eta)}, ${eta<=P.race?'vor':'nach'} dem Rennen.`:'Zielgewicht erreicht.';
+  const h=series('hrv'),r=series('rhr'),sl=series('sleep',x=>+(x/60).toFixed(2));
+  line($('#hChart'),h,{c:'var(--teal)'});chVal($('#hVal'),h,v=>Math.round(v)+' ms',1);
+  line($('#rChart'),r,{c:'var(--r)'});chVal($('#rVal'),r,v=>Math.round(v)+' bpm',-1);
+  line($('#sChart'),sl,{c:'var(--blue)',ref:P.sn,refL:'Bedarf '+String(P.sn).replace('.',',')+' h'});chVal($('#sVal'),sl,v=>`${Math.floor(v)}:${String(Math.round(v%1*60)).padStart(2,'0')} h`,1);
+  document.querySelectorAll('#range button').forEach(b=>b.setAttribute('aria-checked',+b.dataset.n===RANGE));
 }
 function renderEssen(){
   const n=nutrition(),t=D[today]||{};
-  $('#nKpi').innerHTML=[[n.kcal?n.kcal:'–','kcal Ziel/Tag',t.kcal!=null?`heute ${t.kcal}`:''],[n.pro+' g','Protein/Tag',t.pro!=null?`heute ${t.pro} g`:''],['3 l+','Wasser','+0,5–1 l je Trainingsstunde']].map(([a,b,c])=>`<div class="kpi"><div class="num">${esc(a)}</div><div class="mut small">${esc(b)}</div>${c?`<div class="small" style="color:var(--acc)">${esc(c)}</div>`:''}</div>`).join('');
-  $('#nInfo').textContent=n.miss?'Für das Kalorienziel fehlen Alter, Größe und Geschlecht im Profil. Protein: 1,8 g pro kg Zielgewicht.':`Grundumsatz ca. ${n.bmr} kcal, Verbrauch mit Training ca. ${n.tdee} kcal, Defizit ca. 600 kcal → etwa 0,5–0,7 kg pro Woche. Protein 1,8 g pro kg Zielgewicht schützt die Muskeln im Defizit.`;
-  $('#prefs').value=P.prefs||'';
+  const tile=(v,k,sub)=>`<div class="metric"><div class="v">${esc(v)}</div><div class="k">${esc(k)}</div>${sub?`<div class="d" style="color:var(--acc)">${esc(sub)}</div>`:''}</div>`;
+  $('#nKpi').innerHTML=tile(n.kcal?String(n.kcal):'–','kcal pro Tag',t.kcal!=null?`heute ${t.kcal}`:'')+tile(n.pro+' g','Protein pro Tag',t.pro!=null?`heute ${t.pro} g`:'')+tile('3 l+','Wasser','+0,5–1 l je Training');
+  $('#nInfo').textContent=n.miss?'Für das Kalorienziel fehlen Alter, Größe und Geschlecht im Profil.':`Verbrauch ca. ${n.tdee} kcal, Defizit ca. 600 kcal → etwa 0,5–0,7 kg pro Woche. Protein schützt die Muskeln im Defizit.`;
+  if(document.activeElement!==$('#prefs'))$('#prefs').value=P.prefs||'';
+  $('#prefsSum').textContent=P.prefs?P.prefs.slice(0,40)+(P.prefs.length>40?' …':''):'keine angegeben';
 }
+
 function renderProfil(){for(const k of ['sex','dob','h','tw','sw','sn','start','race','ach','kb'])$('#p_'+k).value=P[k]??''}
 function syncAge(){if(!P.dob)return;const b=parse(P.dob),t=parse(today);let a=t.getFullYear()-b.getFullYear();if(t.getMonth()<b.getMonth()||(t.getMonth()===b.getMonth()&&t.getDate()<b.getDate()))a--;P.age=a}
 function render(){syncAge();renderHeute();const v=view();if(v==='plan')renderPlan();if(v==='koerper')renderKoerper();if(v==='essen')renderEssen();if(v==='coach')renderProfil()}
@@ -764,8 +809,8 @@ $('#sess').onchange=async e=>{buzz();const id=e.target.dataset.id;if(!id)return;
 $('#prev').onclick=()=>{cur=addD(cur,-1);render()};$('#next').onclick=()=>{if(cur<today){cur=addD(cur,1);render()}};
 $('#wPrev').onclick=()=>{wSel--;wDaySel=null;renderPlan()};$('#wNext').onclick=()=>{wSel++;wDaySel=null;renderPlan()};
 $('#week').onclick=e=>{const b=e.target.closest('button');if(b){wDaySel=b.dataset.d;renderPlan()}};
-$('#pSave').onclick=async()=>{for(const k of ['sex','dob','start','race','ach','kb'])P[k]=$('#p_'+k).value.trim();for(const k of ['h','tw','sw','sn'])P[k]=num($('#p_'+k).value)??DEF[k];await saveProf();$('#pMsg').textContent='Gespeichert.';render()};
-$('#prefs').onchange=async()=>{P.prefs=$('#prefs').value.trim();await saveProf()};
+let pT=null;$('#v-coach').addEventListener('change',e=>{if(!e.target.id?.startsWith('p_'))return;clearTimeout(pT);pT=setTimeout(async()=>{for(const k of ['sex','dob','start','race','ach','kb'])P[k]=$('#p_'+k).value.trim();for(const k of ['h','tw','sw','sn'])P[k]=num($('#p_'+k).value)??DEF[k];await saveProf();toast('Profil gespeichert');render()},250)});
+$('#prefs').onchange=async()=>{P.prefs=$('#prefs').value.trim();await saveProf();toast('Vorlieben gespeichert');renderEssen()};
 
 /* ---------- Claude ---------- */
 function context(){
@@ -806,20 +851,20 @@ function drawF(){
   fchat.forEach(m=>{const t=m.role==='user'?m.show:m.content;const d=document.createElement('div');d.className='msg '+(m.role==='user'?'u':'a');d.textContent=t;$('#fChat').append(d)});
   $('#fHint').classList.toggle('hide',fchat.length>0);$('#fClear').classList.toggle('hide',!fchat.length);
 }
-async function askFood(q){
+async function askFood(q,label){
   if(fBusy||!q)return;fBusy=true;
-  fchat.push({role:'user',content:fchat.length?q:`${FSYS()}\n\nAnfrage: ${q}`,show:q});drawF();
+  fchat.push({role:'user',content:fchat.length?q:`${FSYS()}\n\nAnfrage: ${q}`,show:label||q});drawF();
   const out=document.createElement('div');out.className='msg a';out.innerHTML='<span class="typing" aria-label="Rezept wird erstellt"><i></i><i></i><i></i></span>';$('#fChat').append(out);
   const t=await ask(fchat.map(m=>({role:m.role,content:m.content})),out);
   if(t){fchat.push({role:'assistant',content:t});saveF()}else{fchat.pop();const err=out.textContent;drawF();const e=document.createElement('div');e.className='msg a';e.textContent=err;$('#fChat').append(e)}
   fBusy=false;
 }
 $('#fForm').onsubmit=e=>{e.preventDefault();const q=$('#fIn').value.trim();$('#fIn').value='';askFood(q)};
-$('#fChips').onclick=e=>{const b=e.target.closest('button');if(b){$('#fChips').scrollLeft=0;askFood(b.textContent)}};
+$('#fChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#fChips').scrollLeft=0;const k=b.dataset.k;askFood(k==='day'?FDAY():k==='week'?FWEEK():b.textContent,k?b.textContent.replace(/^\S+\s/,''):undefined)};
 $('#fClear').onclick=()=>{fchat=[];saveF();drawF()};
 drawF();
-$('#recBtn').onclick=()=>{const n=nutrition();P.prefs=$('#prefs').value.trim();saveProf();ask(`${SYS}\n\nDaten:\n${context()}\n\nGib mir 3 einfache, sättigende Rezepte für heute (Frühstück, Mittag, Abend) passend zum heutigen Training. Tagesziel: ${n.kcal?n.kcal+' kcal, ':''}${n.pro} g Protein. Vorlieben: ${P.prefs||'keine angegeben'}. Je Rezept: Name, Zutaten mit Mengen, 3–4 Schritte, kcal und Protein ca. Klartext ohne Markdown-Zeichen.`,$('#rec'))};
-$('#weekBtn').onclick=()=>{const n=nutrition();P.prefs=$('#prefs').value.trim();saveProf();ask(`${SYS}\n\nErstelle einen 3-Tage-Essensplan mit Einkaufsliste (nach Supermarkt-Abteilungen gruppiert). Ziel pro Tag: ${n.kcal?n.kcal+' kcal, ':''}${n.pro} g Protein. Vorlieben: ${P.prefs||'keine angegeben'}. Meal-Prep-freundlich. Klartext ohne Markdown-Zeichen.`,$('#rec'))};
+const FDAY=()=>'Gib mir 3 einfache, sättigende Rezepte für heute (Frühstück, Mittag, Abend), passend zum heutigen Training und zusammen ungefähr im Tagesziel.';
+const FWEEK=()=>'Erstelle einen 3-Tage-Essensplan im Tagesziel, Meal-Prep-freundlich, und darunter eine Einkaufsliste für alle 3 Tage, gruppiert nach Supermarkt-Abteilungen.';
 function drawChat(){
   $('#chat').innerHTML='';
   chat.forEach(m=>{const label=m.role==='user'?m.show:m.content;if(!label)return;const d=document.createElement('div');d.className='msg '+(m.role==='user'?'u':'a');d.textContent=label;$('#chat').append(d)});
@@ -837,10 +882,11 @@ $('#exSheet').onclick=e=>{if(e.target.id==='exSheet')$('#exSheet').classList.rem
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.sheet.open').forEach(x=>x.classList.remove('open'))});
 /* ---------- boot ---------- */
 {const L=lsGet();if(L.P)P={...DEF,...L.P};if(L.D)D=L.D}
+$('#range').onclick=e=>{const b=e.target.closest('button');if(!b)return;RANGE=+b.dataset.n;buzz();renderKoerper()};
 window.addEventListener('hashchange',()=>{if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(show);else show()});
 const ro=new ResizeObserver(()=>{if(view()==='koerper')renderKoerper()});ro.observe($('#wChart'));
 show();
-(async()=>{if(!window.claude?.use)return;sample=await claude.use('sample').catch(()=>null);if(!sample){$('#briefBtn').classList.add('hide');$('#chatIn').disabled=true;$('#chatIn').placeholder='Claude ist in dieser Ansicht nicht verfügbar';$('#chips').classList.add('hide');$('#fIn').disabled=true;$('#fIn').placeholder='Claude ist in dieser Ansicht nicht verfügbar';$('#fChips').classList.add('hide');$('#recBtn').disabled=true;$('#weekBtn').disabled=true}await initStore();initHealth()})();
+(async()=>{if(!window.claude?.use)return;sample=await claude.use('sample').catch(()=>null);if(!sample){$('#briefBtn').classList.add('hide');$('#chatIn').disabled=true;$('#chatIn').placeholder='Claude ist in dieser Ansicht nicht verfügbar';$('#chips').classList.add('hide');$('#fIn').disabled=true;$('#fIn').placeholder='Claude ist in dieser Ansicht nicht verfügbar';$('#fChips').classList.add('hide');}await initStore();initHealth()})();
 }
 </script>
 </body>
