@@ -64,4 +64,4 @@ Repo → **Settings → Secrets and variables → Actions → New repository sec
 
 Repo → **Actions → Google Health abrufen → Run workflow** (Haken bei „debug“ setzen).
 Danach liegt in deinem Google Drive die Datei `mitstreiter-health.json`.
-Ab dann läuft der Abruf jeden Morgen automatisch (ca. 6:20, 7:20, 8:50 Uhr).
+Ab dann läuft der Abruf stündlich von ca. 6:20 bis 22:20 Uhr. In der App holst du die neueste Datei durch Herunterziehen.

@@ -2,10 +2,8 @@ name: Google Health abrufen
 
 on:
   schedule:
-    # UTC; entspricht im Winter 6:20, 7:20 und 8:50 Uhr deutscher Zeit
-    - cron: "20 5 * * *"
-    - cron: "20 6 * * *"
-    - cron: "50 7 * * *"
+    # UTC: stündlich von 6:20 bis 22:20 Uhr deutscher Winterzeit (Sommer: 7:20 bis 23:20)
+    - cron: "20 5-21 * * *"
   workflow_dispatch:
     inputs:
       days:
