@@ -96,10 +96,42 @@ nav a.on{color:var(--ink);background:var(--track)}
 .msg{padding:12px 16px;border-radius:20px;white-space:pre-wrap;max-width:88%;font-size:15px}
 .msg.u{align-self:flex-end;background:var(--ink);color:var(--onink);border-bottom-right-radius:6px}
 .msg.a{align-self:flex-start;background:var(--s2);border-bottom-left-radius:6px}
+.day-card{padding:0;overflow:hidden}
+.day-card>*{padding:16px 18px}
+.dc-head{padding-bottom:4px}
+.sync{font-size:12px;color:var(--mut);max-width:60%;text-align:right;line-height:1.3}
+button.icon{min-width:40px;min-height:40px;padding:0;font-size:18px;background:none;border-color:transparent;color:var(--mut)}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding-top:6px}
+.metric{background:var(--s2);border-radius:16px;padding:10px 10px 9px}
+.metric .v{font-size:22px;font-weight:600;letter-spacing:-.02em;line-height:1.1}
+.metric .v small{font-size:12px;font-weight:400;color:var(--mut);margin-left:2px}
+.metric .k{font-size:11px;color:var(--mut);margin-top:2px}
+.metric .d{font-size:11px;font-weight:600;margin-top:4px}
+.lbl{font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.pain{border-top:1px solid var(--hair)}
+.scale{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px;margin:10px 0 8px}
+.scale button{min-height:40px;padding:0;border-radius:12px;font-size:14px;font-weight:600;background:var(--s2);border-color:transparent;color:var(--ink2);transition:transform .12s,background .15s}
+.scale button:active{transform:scale(.92)}
+.scale button[aria-checked=true]{background:var(--c);color:#fff;box-shadow:0 4px 14px color-mix(in srgb,var(--c) 40%,transparent)}
+.coach{border-top:1px solid var(--hair);background:linear-gradient(180deg,color-mix(in srgb,var(--cream) 55%,transparent),transparent 120px)}
+button.soft{min-height:36px;font-size:13px;font-weight:600;background:var(--ink);color:var(--onink);border-color:transparent}
+.composer{display:flex;gap:8px;margin-top:12px;background:var(--s2);border:1px solid var(--hair);border-radius:999px;padding:4px 4px 4px 16px;align-items:center;transition:border-color .15s,box-shadow .15s}
+.composer:focus-within{border-color:color-mix(in srgb,var(--acc) 60%,transparent);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 14%,transparent)}
+.composer input{flex:1;background:none;border:0;padding:8px 0;border-radius:0}
+.composer input:focus-visible{outline:none}
+.composer .pri{width:40px;min-height:40px;padding:0;font-size:18px;flex:none}
+.typing{display:inline-flex;gap:4px;padding:4px 0}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--mut);animation:blink 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.msg{animation:rise .25s ease-out}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){.msg,.typing i{animation:none}.scale button{transition:none}}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
 .chips{display:flex;gap:8px;overflow-x:auto;margin-top:12px;padding-bottom:2px;scrollbar-width:none}
 .chips button{flex:none;min-height:36px;font-size:13px;padding:0 14px;background:var(--s1)}
 button.link{background:none;border:0;min-height:0;padding:0;color:var(--mut);text-decoration:underline;font-size:inherit}
-#chatF .pri{width:48px;padding:0;font-size:20px}
+
 .out{white-space:pre-wrap;margin-top:10px;font-size:15px;line-height:1.6}
 svg.chart{width:100%;height:140px;display:block}
 .age{display:grid;place-items:center;text-align:center;padding:18px 12px}
@@ -135,23 +167,27 @@ svg.chart{width:100%;height:140px;display:block}
 <section id="v-heute">
   <p class="date" id="bigDate"></p><p class="mut" id="subDate"></p>
   <div class="card hero"><div class="rings" id="rings"></div></div>
-  <div id="gates"></div>
-  <div class="card" id="ciCard">
-    <div class="row"><div style="flex:1"><h3>Morgen-Check-in</h3><span class="mut small" id="ciState"></span></div><button id="syncBtn" title="Google Health neu laden" aria-label="Google Health neu laden" class="hide">↻</button><button class="pri" id="ciBtn">Eintragen</button></div>
-    <div id="ciSum" class="mut small" style="margin-top:6px"></div>
-    <div id="syncInfo" class="mut small" style="margin-top:4px"></div>
+  <div class="card day-card" id="ciCard">
+    <div class="row dc-head"><h3 style="flex:1">Dein Tag</h3><span class="sync" id="syncInfo" role="status"></span><button id="syncBtn" class="icon hide" title="Google Health neu laden" aria-label="Google Health neu laden">↻</button></div>
+    <div class="metrics" id="metrics"></div>
+    <div class="pain">
+      <div class="row"><span class="lbl" style="flex:1">Achilles heute morgen</span><button type="button" class="link" id="ciBtn">Alle Werte</button></div>
+      <div class="scale" id="scale" role="radiogroup" aria-label="Achilles-Schmerz 0 bis 10"></div>
+      <div class="mut small" id="ciSum"></div>
+    </div>
+    <div class="coach">
+      <div class="row"><span class="lbl" style="flex:1">Coach</span><button id="briefBtn" class="soft">✦ Tagesbriefing</button></div>
+      <p id="chatHint" class="mut small" style="margin:6px 0 0">Kennt Check-in, Plan und Verlauf. Hol dir das Briefing oder frag direkt.</p>
+      <div class="chat" id="chat" aria-live="polite"></div>
+      <div class="chips" id="chips"><button type="button">Warum diese Einheit heute?</button><button type="button">Was tun, wenn die Achillessehne zwickt?</button><button type="button">Was esse ich heute vor und nach dem Training?</button></div>
+      <form id="chatF" class="composer"><input id="chatIn" placeholder="Frag deinen Coach …" autocomplete="off" enterkeyhint="send"><button class="pri" aria-label="Senden">↑</button></form>
+      <p class="mut small" style="margin:8px 2px 0">Ersetzt keine ärztliche Beratung. <button type="button" id="chatClear" class="link">Gespräch leeren</button></p>
+    </div>
   </div>
+  <div id="gates"></div>
   <div class="card">
     <div class="row" style="margin-bottom:4px"><h3 id="sessTitle" style="flex:1">Plan heute</h3><span class="pill" id="sessPhase"></span></div>
     <div id="sess"></div>
-  </div>
-  <div class="card">
-    <div class="row"><h3>Coach</h3><button id="briefBtn" style="margin-left:auto">Tagesbriefing</button></div>
-    <p id="chatHint" class="mut small" style="margin:8px 0 0">Dein Coach kennt Check-in, Plan und Verlauf. Hol dir das Briefing oder frag direkt.</p>
-    <div class="chat" id="chat"></div>
-    <div class="chips" id="chips"><button type="button">Warum diese Einheit heute?</button><button type="button">Was tun, wenn die Achillessehne zwickt?</button><button type="button">Was esse ich heute vor und nach dem Training?</button></div>
-    <form id="chatF" class="row" style="margin-top:12px"><input id="chatIn" placeholder="Frag deinen Coach …" style="flex:1" autocomplete="off" enterkeyhint="send"><button class="pri" aria-label="Senden">↑</button></form>
-    <p class="mut small" style="margin:8px 0 0">Ersetzt keine ärztliche Beratung. <button type="button" id="chatClear" class="link">Gespräch leeren</button></p>
   </div>
 </section>
 
@@ -275,7 +311,7 @@ const fmtD=s=>parse(s).toLocaleDateString('de-DE',{weekday:'short',day:'numeric'
 const today=iso(new Date());
 
 /* ---------- state & storage ---------- */
-const DEF={sex:'',dob:'',age:null,h:null,tw:95,sw:111.7,sn:7.5,start:'2026-12-14',race:'2027-10-10',ach:'Diagnose vorhanden, aktuell leichte Schmerzen 2/10',kb:'12 kg und 16 kg',prefs:''};
+const DEF={sex:'',dob:'',age:null,h:null,tw:95,sw:111.7,sn:7.5,start:'2026-12-21',race:'2027-10-10',ach:'Diagnose vorhanden, aktuell leichte Schmerzen 2/10',kb:'12 kg und 16 kg',prefs:''};
 let P={...DEF},D={},cur=today,chat=[],store=null;
 const LS='mitstreiter.v1';
 const lsGet=()=>{try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return{}}};
@@ -328,7 +364,8 @@ async function importHealth(manual){
     t.auto=a;if(ch){await saveDay(t);n++}
   }
   const up=data.updated?new Date(data.updated):null;
-  health.msg=`Google Health: Stand ${up?up.toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'unbekannt'}`+(manual||n?` · ${n} Tage aktualisiert`:'')+'.';
+  const same=up&&up.toDateString()===new Date().toDateString();
+  health.msg=up?`Stand ${same?'heute':up.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})}, ${up.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}`:'Stand unbekannt';
   health.at=Date.now();render();
 }
 /* Nach unten ziehen = neu laden */
@@ -600,6 +637,27 @@ const KN={run:'Lauf',str:'Kraft',end:'Cardio',ach:'Sehne',mob:'Mobilität',band:
 function exRows(x){return`<ul class="ex">${x.x.map(l=>{if(l.e)return`<li><button class="exb" data-ex="${l.e}" data-d="${esc(l.d)}"><span><svg class="ico" viewBox="0 0 100 94">${fig(LIB[l.e],'B')}</svg>${esc(l.t)}</span><em>${esc(l.d)}</em></button></li>`;const i=l.lastIndexOf(': ');return i>0&&l.length-i<24?`<li><span>${esc(l.slice(0,i))}</span><em>${esc(l.slice(i+2))}</em></li>`:`<li><span>${esc(l)}</span></li>`}).join('')}</ul>`}
 function task(x,done,chk){return`<div class="task${done?' done':''}" style="--c:${KC[x.k]}">${chk?`<input type="checkbox" class="chk" data-id="${x.id}" ${done?'checked':''} aria-label="${esc(x.t)} erledigt">`:`<span class="dot" style="margin-top:18px"></span>`}<details><summary><span class="tt"><b>${esc(x.t)}${x.hard?'<span class="tag">intensiv</span>':''}</b><span>${KN[x.k]} · ${x.x.length} Punkte</span></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg></summary>${exRows(x)}</details></div>`}
 function doneMap(){return D[cur]?.done||{}}
+function base(k,date,n=14){const v=hist(date,n).map(d=>d[k]).filter(x=>x!=null);return v.length>=5?mean(v):null}
+function renderMetrics(t){
+  t=t||{};const near=k=>{for(let i=0;i<3;i++){const d=D[addD(cur,-i)];if(d&&d[k]!=null)return[d[k],i]}return[null,0]};const M=[['hrv','HRV','ms',1],['rhr','Ruhepuls','',-1],['sleep','Schlaf','h',1],['tmp','Hauttemp.','°',0]];
+  $('#metrics').innerHTML=M.map(([k,lbl,u,good])=>{
+    let [v,age]=near(k),b=base(k,cur),txt='–',d='';
+    if(v!=null){
+      if(k==='sleep'){txt=`${Math.floor(v/60)}:${String(v%60).padStart(2,'0')}`;b=P.sn*60}
+      else if(k==='tmp')txt=(v>0?'+':'')+v.toFixed(1).replace('.',',');
+      else txt=String(Math.round(v));
+      if(b!=null&&k!=='tmp'){const diff=v-b,rel=diff/b;if(Math.abs(rel)>=.03){const up=diff>0,ok=good*(up?1:-1)>0;d=`<div class="d" style="color:var(--${ok?'g':'y'})">${up?'↑':'↓'} ${k==='sleep'?Math.round(Math.abs(diff))+' min':Math.round(Math.abs(diff))} ${k==='sleep'?(up?'über Bedarf':'unter Bedarf'):'zum Schnitt'}</div>`}else d='<div class="d" style="color:var(--mut)">im Schnitt</div>'}
+      if(k==='tmp')d=`<div class="d" style="color:var(--${v>.5?'r':'mut'})">${v>.5?'erhöht':'zur Baseline'}</div>`;
+    }
+    if(v!=null&&age)d=`<div class="d" style="color:var(--mut)">${age===1?'von gestern':'vor '+age+' Tagen'}</div>`;
+    return `<div class="metric"><div class="v">${esc(txt)}${v!=null&&u&&k!=='sleep'?`<small>${u}</small>`:''}</div><div class="k">${lbl}</div>${d}</div>`}).join('');
+}
+const painCol=p=>p<=2?'var(--g)':p<=5?'var(--y)':'var(--r)';
+function renderScale(t){
+  const p=t?.pain;
+  $('#scale').innerHTML=[...Array(11)].map((_,i)=>`<button type="button" role="radio" aria-checked="${p===i}" aria-label="${i} von 10" data-p="${i}" style="--c:${painCol(i)}">${i}</button>`).join('');
+}
+const buzz=()=>{try{navigator.vibrate?.(8)}catch(e){}};
 function renderHeute(){
   const r=recovery(cur),a=achilles(cur),pl=dayPlan(cur),ad=adjust(cur,pl),dn=doneMap();
   let rv=null,rs='',rc='var(--dim)',rb='–';
@@ -611,9 +669,8 @@ function renderHeute(){
   $('#gates').innerHTML=ad.notes.map(([c,t])=>`<div class="note"><span class="dot" style="--c:var(--${c==='ok'?'g':c==='warn'?'y':'r'})"></span><span>${esc(t)}</span></div>`).join('');
   const t=D[cur];
   const ok=t&&t.ts;
-  $('#ciState').textContent=ok?'erledigt':'offen';
-  $('#ciBtn').textContent=ok?'Bearbeiten':'Eintragen';
-  $('#ciSum').textContent=t?[t.hrv!=null&&`HRV ${t.hrv} ms`,t.rhr!=null&&`Ruhepuls ${t.rhr}`,t.sleep!=null&&`Schlaf ${Math.floor(t.sleep/60)} h ${t.sleep%60} min`,t.w!=null&&`${t.w} kg`,r.s!=null&&`HRV ${r.pH} · Schlaf ${r.pS} · Puls ${r.pR} Punkte`].filter(Boolean).join(' · ')+(ok?'':' · Noch offen: Achilles-Schmerz (0–10).'):'Dauert unter einer Minute. Ohne Check-in kann der Plan nicht auf Achilles und Erholung reagieren.';
+  renderMetrics(t);renderScale(t);
+  $('#ciSum').textContent=t&&t.pain!=null?(a.lvl==='r'?'Heute nur Mobilität, Isometrie und Band. Der Plan ist angepasst.':a.lvl==='y'?'Laufen wird heute durch Rad oder Rudern ersetzt.':'Grünes Licht für den Plan.'):'Ein Tipp genügt. Der Plan passt sich an die Sehne an.';
   $('#syncInfo').textContent=health.msg||'';
   $('#sessTitle').textContent=cur===today?'Plan heute':'Plan '+fmtD(cur);
   $('#sessPhase').textContent=pl.pre?'Vor Planstart':pl.post?'Nach dem Rennen':pl.race?'Renntag':`Woche ${pl.w} · ${PH[pl.ph].n}`;
@@ -694,7 +751,9 @@ $('#ciF').onsubmit=async e=>{e.preventDefault();const t={...(D[cur]||{}),date:cu
   {const m=$('#c_t5').value.trim().match(/^(\d{1,3})(?:[:.,](\d{1,2}))?$/);t.t5k=m?(+m[1])*60+(+(m[2]||0)):null}
   if(t.pain!=null)t.pain=clamp(Math.round(t.pain),0,10);
   $('#sheet').classList.remove('open');await saveDay(t);render()};
-$('#sess').onchange=async e=>{const id=e.target.dataset.id;if(!id)return;const t={...(D[cur]||{date:cur})};t.done={...(t.done||{}),[id]:e.target.checked};await saveDay(t);render()};
+$('#scale').onclick=async e=>{const b=e.target.closest('button[data-p]');if(!b)return;buzz();
+  const t={...(D[cur]||{date:cur})};t.pain=+b.dataset.p;t.ts=Date.now();await saveDay(t);render()};
+$('#sess').onchange=async e=>{buzz();const id=e.target.dataset.id;if(!id)return;const t={...(D[cur]||{date:cur})};t.done={...(t.done||{}),[id]:e.target.checked};await saveDay(t);render()};
 $('#prev').onclick=()=>{cur=addD(cur,-1);render()};$('#next').onclick=()=>{if(cur<today){cur=addD(cur,1);render()}};
 $('#wPrev').onclick=()=>{wSel--;wDaySel=null;renderPlan()};$('#wNext').onclick=()=>{wSel++;wDaySel=null;renderPlan()};
 $('#week').onclick=e=>{const b=e.target.closest('button');if(b){wDaySel=b.dataset.d;renderPlan()}};
@@ -723,7 +782,7 @@ async function talk(q,label){
   if(chatBusy)return;chatBusy=true;$('#briefBtn').disabled=true;
   const first=!chat.length;
   chat.push({role:'user',content:first?`${SYS}\n\nDaten (JSON):\n${context()}\n\n${q}`:q,show:label===undefined?q:label});drawChat();
-  const out=document.createElement('div');out.className='msg a';out.textContent='…';$('#chat').append(out);
+  const out=document.createElement('div');out.className='msg a';out.innerHTML='<span class="typing" aria-label="Coach schreibt"><i></i><i></i><i></i></span>';$('#chat').append(out);out.scrollIntoView({block:'nearest',behavior:'smooth'});
   const t=await ask(chat.map(m=>({role:m.role,content:m.content})),out);
   if(t){chat.push({role:'assistant',content:t});saveChat()}else{chat.pop();out.remove();drawChat();const e=document.createElement('div');e.className='msg a';e.textContent=out.textContent;$('#chat').append(e)}
   chatBusy=false;$('#briefBtn').disabled=false;
@@ -735,7 +794,7 @@ function drawChat(){
   $('#chat').innerHTML='';
   chat.forEach(m=>{const label=m.role==='user'?m.show:m.content;if(!label)return;const d=document.createElement('div');d.className='msg '+(m.role==='user'?'u':'a');d.textContent=label;$('#chat').append(d)});
   $('#chatHint').classList.toggle('hide',chat.length>0);$('#chatClear').classList.toggle('hide',!chat.length);
-  $('#briefBtn').textContent=chat.length?'Neues Briefing':'Tagesbriefing';
+  $('#briefBtn').textContent=chat.length?'✦ Neues Briefing':'✦ Tagesbriefing';
 }
 $('#chatF').onsubmit=e=>{e.preventDefault();const q=$('#chatIn').value.trim();if(!q)return;$('#chatIn').value='';talk(q)};
 $('#chips').onclick=e=>{const b=e.target.closest('button');if(b){$('#chips').scrollLeft=0;talk(b.textContent)}};
@@ -748,7 +807,7 @@ $('#exSheet').onclick=e=>{if(e.target.id==='exSheet')$('#exSheet').classList.rem
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.sheet.open').forEach(x=>x.classList.remove('open'))});
 /* ---------- boot ---------- */
 {const L=lsGet();if(L.P)P={...DEF,...L.P};if(L.D)D=L.D}
-window.addEventListener('hashchange',show);
+window.addEventListener('hashchange',()=>{if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(show);else show()});
 const ro=new ResizeObserver(()=>{if(view()==='koerper')renderKoerper()});ro.observe($('#wChart'));
 show();
 (async()=>{if(!window.claude?.use)return;sample=await claude.use('sample').catch(()=>null);if(!sample){$('#briefBtn').classList.add('hide');$('#chatIn').disabled=true;$('#chatIn').placeholder='Claude ist in dieser Ansicht nicht verfügbar';$('#chips').classList.add('hide');$('#recBtn').disabled=true;$('#weekBtn').disabled=true}await initStore();initHealth()})();
