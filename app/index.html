@@ -96,6 +96,10 @@ nav a.on{color:var(--ink);background:var(--track)}
 .msg{padding:12px 16px;border-radius:20px;white-space:pre-wrap;max-width:88%;font-size:15px}
 .msg.u{align-self:flex-end;background:var(--ink);color:var(--onink);border-bottom-right-radius:6px}
 .msg.a{align-self:flex-start;background:var(--s2);border-bottom-left-radius:6px}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-top:12px;padding-bottom:2px;scrollbar-width:none}
+.chips button{flex:none;min-height:36px;font-size:13px;padding:0 14px;background:var(--s1)}
+button.link{background:none;border:0;min-height:0;padding:0;color:var(--mut);text-decoration:underline;font-size:inherit}
+#chatF .pri{width:48px;padding:0;font-size:20px}
 .out{white-space:pre-wrap;margin-top:10px;font-size:15px;line-height:1.6}
 svg.chart{width:100%;height:140px;display:block}
 .age{display:grid;place-items:center;text-align:center;padding:18px 12px}
@@ -143,7 +147,11 @@ svg.chart{width:100%;height:140px;display:block}
   </div>
   <div class="card">
     <div class="row"><h3>Coach</h3><button id="briefBtn" style="margin-left:auto">Tagesbriefing</button></div>
-    <div id="brief" class="out mut">Dein Coach liest Check-in, Plan und Verlauf und sagt dir, worauf es heute ankommt.</div>
+    <p id="chatHint" class="mut small" style="margin:8px 0 0">Dein Coach kennt Check-in, Plan und Verlauf. Hol dir das Briefing oder frag direkt.</p>
+    <div class="chat" id="chat"></div>
+    <div class="chips" id="chips"><button type="button">Warum diese Einheit heute?</button><button type="button">Was tun, wenn die Achillessehne zwickt?</button><button type="button">Was esse ich heute vor und nach dem Training?</button></div>
+    <form id="chatF" class="row" style="margin-top:12px"><input id="chatIn" placeholder="Frag deinen Coach …" style="flex:1" autocomplete="off" enterkeyhint="send"><button class="pri" aria-label="Senden">↑</button></form>
+    <p class="mut small" style="margin:8px 0 0">Ersetzt keine ärztliche Beratung. <button type="button" id="chatClear" class="link">Gespräch leeren</button></p>
   </div>
 </section>
 
@@ -197,11 +205,8 @@ svg.chart{width:100%;height:140px;display:block}
 </section>
 
 <section id="v-coach" class="hide">
-  <h2>Coach</h2>
-  <p class="mut">Fragt nach, schiebt an, bremst bei Achilles- oder Erholungs-Warnsignalen. Ersetzt keine ärztliche Beratung.</p>
-  <div class="chat" id="chat"></div>
-  <form id="chatF" class="row" style="margin-top:12px"><input id="chatIn" placeholder="Frag deinen Coach …" style="flex:1" autocomplete="off"><button class="pri">Senden</button></form>
   <h2>Profil</h2>
+  <p class="mut">Der Coach-Chat ist jetzt auf der Heute-Seite.</p>
   <div class="card">
     <div class="grid2">
       <label>Geschlecht<select id="p_sex"><option value="">–</option><option value="m">männlich</option><option value="w">weiblich</option></select></label>
@@ -226,7 +231,7 @@ svg.chart{width:100%;height:140px;display:block}
   <a href="#plan" data-v="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Plan</a>
   <a href="#koerper" data-v="koerper"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>Körper</a>
   <a href="#essen" data-v="essen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 2-3 5-3 8h3v10"/></svg>Essen</a>
-  <a href="#coach" data-v="coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg>Coach</a>
+  <a href="#coach" data-v="coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Profil</a>
 </nav>
 
 <div class="sheet" id="exSheet"><div><div class="row"><span class="mut small">Übung</span><button id="exClose" style="margin-left:auto;min-width:44px;padding:0" aria-label="Schließen">✕</button></div><div id="exBody"></div></div></div>
@@ -709,14 +714,33 @@ const ask=async(msgs,out,opts={})=>{
   try{const r=await sample(msgs,{onText:({text})=>{out.textContent=text},cache:false,...opts});out.textContent=r.text;return r.text}
   catch(e){out.textContent=e.code==='rate_limited'?'Gerade zu viele Anfragen, bitte gleich nochmal.':e.code==='not_granted'?'Zugriff auf Claude wurde nicht erlaubt.':'Claude hat nicht geantwortet. Bitte nochmal versuchen.';return null}
 };
-$('#briefBtn').onclick=()=>{$('#brief').classList.remove('mut');ask(`${SYS}\n\nDaten (JSON):\n${context()}\n\nSchreib mein Tagesbriefing: 1) Wie steht es um Erholung und Achilles (1–2 Sätze mit Zahlen), 2) was heute genau zu tun ist und worauf ich achten soll, 3) ein Ernährungs-Fokus für heute, 4) ein Satz, der mich pusht. Höchstens 150 Wörter, keine Überschriften mit #.`,$('#brief'))};
+/* Coach-Chat auf der Heute-Seite: Briefing ist die erste Coach-Nachricht, Fragen bauen darauf auf */
+const CK='mitstreiter.chat',BRIEF='Schreib mein Tagesbriefing: 1) Wie steht es um Erholung und Achilles (1–2 Sätze mit Zahlen), 2) was heute genau zu tun ist und worauf ich achten soll, 3) ein Ernährungs-Fokus für heute, 4) ein Satz, der mich pusht. Höchstens 150 Wörter, keine Überschriften mit #, kein Markdown.';
+try{const c=JSON.parse(localStorage.getItem(CK));if(c&&c.date===today)chat=c.msgs}catch(e){}
+const saveChat=()=>{try{localStorage.setItem(CK,JSON.stringify({date:today,msgs:chat}))}catch(e){}};
+let chatBusy=false;
+async function talk(q,label){
+  if(chatBusy)return;chatBusy=true;$('#briefBtn').disabled=true;
+  const first=!chat.length;
+  chat.push({role:'user',content:first?`${SYS}\n\nDaten (JSON):\n${context()}\n\n${q}`:q,show:label===undefined?q:label});drawChat();
+  const out=document.createElement('div');out.className='msg a';out.textContent='…';$('#chat').append(out);
+  const t=await ask(chat.map(m=>({role:m.role,content:m.content})),out);
+  if(t){chat.push({role:'assistant',content:t});saveChat()}else{chat.pop();out.remove();drawChat();const e=document.createElement('div');e.className='msg a';e.textContent=out.textContent;$('#chat').append(e)}
+  chatBusy=false;$('#briefBtn').disabled=false;
+}
+$('#briefBtn').onclick=()=>chat.length?talk(`Aktuelle Daten (JSON):\n${context()}\n\n${BRIEF}`,'Neues Briefing mit aktuellen Daten, bitte.'):talk(BRIEF,null);
 $('#recBtn').onclick=()=>{const n=nutrition();P.prefs=$('#prefs').value.trim();saveProf();ask(`${SYS}\n\nDaten:\n${context()}\n\nGib mir 3 einfache, sättigende Rezepte für heute (Frühstück, Mittag, Abend) passend zum heutigen Training. Tagesziel: ${n.kcal?n.kcal+' kcal, ':''}${n.pro} g Protein. Vorlieben: ${P.prefs||'keine angegeben'}. Je Rezept: Name, Zutaten mit Mengen, 3–4 Schritte, kcal und Protein ca. Klartext ohne Markdown-Zeichen.`,$('#rec'))};
 $('#weekBtn').onclick=()=>{const n=nutrition();P.prefs=$('#prefs').value.trim();saveProf();ask(`${SYS}\n\nErstelle einen 3-Tage-Essensplan mit Einkaufsliste (nach Supermarkt-Abteilungen gruppiert). Ziel pro Tag: ${n.kcal?n.kcal+' kcal, ':''}${n.pro} g Protein. Vorlieben: ${P.prefs||'keine angegeben'}. Meal-Prep-freundlich. Klartext ohne Markdown-Zeichen.`,$('#rec'))};
-function drawChat(){$('#chat').innerHTML='';chat.forEach(m=>{const d=document.createElement('div');d.className='msg '+(m.role==='user'?'u':'a');d.textContent=m.content;$('#chat').append(d)})}
-$('#chatF').onsubmit=async e=>{e.preventDefault();const q=$('#chatIn').value.trim();if(!q)return;$('#chatIn').value='';
-  chat.push({role:'user',content:q});drawChat();const out=document.createElement('div');out.className='msg a';out.textContent='…';$('#chat').append(out);
-  const msgs=chat.map((m,i)=>i===0?{role:'user',content:`${SYS}\n\nDaten (JSON):\n${context()}\n\nFrage: ${m.content}`}:m);
-  const t=await ask(msgs,out);if(t)chat.push({role:'assistant',content:t});else chat.pop()};
+function drawChat(){
+  $('#chat').innerHTML='';
+  chat.forEach(m=>{const label=m.role==='user'?m.show:m.content;if(!label)return;const d=document.createElement('div');d.className='msg '+(m.role==='user'?'u':'a');d.textContent=label;$('#chat').append(d)});
+  $('#chatHint').classList.toggle('hide',chat.length>0);$('#chatClear').classList.toggle('hide',!chat.length);
+  $('#briefBtn').textContent=chat.length?'Neues Briefing':'Tagesbriefing';
+}
+$('#chatF').onsubmit=e=>{e.preventDefault();const q=$('#chatIn').value.trim();if(!q)return;$('#chatIn').value='';talk(q)};
+$('#chips').onclick=e=>{const b=e.target.closest('button');if(b){$('#chips').scrollLeft=0;talk(b.textContent)}};
+$('#chatClear').onclick=()=>{chat=[];saveChat();drawChat()};
+drawChat();
 
 document.addEventListener('click',e=>{const b=e.target.closest('.exb');if(!b)return;e.preventDefault();$('#exBody').innerHTML=exCard(b.dataset.ex,b.dataset.d);$('#exSheet').classList.add('open');$('#exClose').focus()});
 $('#exClose').onclick=()=>$('#exSheet').classList.remove('open');
@@ -727,7 +751,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelect
 window.addEventListener('hashchange',show);
 const ro=new ResizeObserver(()=>{if(view()==='koerper')renderKoerper()});ro.observe($('#wChart'));
 show();
-(async()=>{if(!window.claude?.use)return;sample=await claude.use('sample').catch(()=>null);if(!sample){$('#briefBtn').classList.add('hide');$('#recBtn').disabled=true;$('#weekBtn').disabled=true}await initStore();initHealth()})();
+(async()=>{if(!window.claude?.use)return;sample=await claude.use('sample').catch(()=>null);if(!sample){$('#briefBtn').classList.add('hide');$('#chatIn').disabled=true;$('#chatIn').placeholder='Claude ist in dieser Ansicht nicht verfügbar';$('#chips').classList.add('hide');$('#recBtn').disabled=true;$('#weekBtn').disabled=true}await initStore();initHealth()})();
 }
 </script>
 </body>
